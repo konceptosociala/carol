@@ -5,6 +5,11 @@ add_project_arguments(['--vapidir', vapi_dir], language : 'vala')
 add_project_arguments(['--enable-experimental-non-null'], language: 'vala')
 add_project_arguments(['--enable-experimental'], language: 'vala')
 
+is_android = host_machine.system() == 'android'
+if is_android
+    add_project_arguments(['--define=ANDROID'], language: 'vala')
+endif
+
 if get_option('buildtype') == 'debug'
     add_project_arguments(['--define=DEBUG'], language: 'vala')
     add_project_arguments(['-DDEBUG'], language: 'c')
@@ -44,7 +49,8 @@ lua_lib = static_library(
     include_directories: include_directories('libs/lua'),
 )
 
-libxml2_dep = dependency('libxml-2.0')
+# On Android everything but SDL is linked statically into libmain.so
+libxml2_dep = dependency('libxml-2.0', static: is_android)
 zlib_dep = dependency('zlib')
 
 tmx_lib = static_library(
@@ -54,22 +60,43 @@ tmx_lib = static_library(
     include_directories: include_directories('libs/tmx/src'),
 )
 
-executable(
-    'carol',
-    vala_sources,
-    dependencies: [
-        dependency('glib-2.0'),
-        dependency('gobject-2.0'),
-        dependency('sdl3'),
-        dependency('gee-0.8'),
-        libxml2_dep,
-        zlib_dep,
-        meson.get_compiler('vala').find_library('sdl3', dirs : vapi_dir),
-        # meson.get_compiler('vala').find_library('sdl3-image', dirs : vapi_dir),
-        meson.get_compiler('vala').find_library('tmx', dirs : vapi_dir),
-        meson.get_compiler('vala').find_library('lua54', dirs : vapi_dir),
-        meson.get_compiler('c').find_library('m'),
-    ],
-    include_directories: include_directories('libs/tmx/src', 'libs/lua'),
-    link_with: [tmx_lib, lua_lib],
-)
+game_deps = [
+    dependency('glib-2.0', static: is_android),
+    dependency('gobject-2.0', static: is_android),
+    dependency('sdl3'),
+    dependency('gee-0.8', static: is_android),
+    libxml2_dep,
+    zlib_dep,
+    meson.get_compiler('vala').find_library('sdl3', dirs : vapi_dir),
+    meson.get_compiler('vala').find_library('tmx', dirs : vapi_dir),
+    meson.get_compiler('vala').find_library('lua54', dirs : vapi_dir),
+    meson.get_compiler('c').find_library('m'),
+]
+
+if is_android
+    # Static libgee needs GIO (GTask). Linked by file: its Vala bindings
+    # would clash with our names (GLib.Action).
+    glib_libdir = dependency('glib-2.0', static: true).get_variable(pkgconfig: 'libdir')
+    foreach lib : ['gio-2.0', 'gmodule-2.0']
+        game_deps += meson.get_compiler('c').find_library(lib, dirs: glib_libdir, static: true)
+    endforeach
+
+    # SDLActivity loads libmain.so and calls SDL_main
+    shared_library(
+        'main',
+        vala_sources,
+        dependencies: game_deps,
+        c_args: ['-Dmain=SDL_main'],
+        link_args: ['-llog', '-landroid'],
+        include_directories: include_directories('libs/tmx/src', 'libs/lua'),
+        link_with: [tmx_lib, lua_lib],
+    )
+else
+    executable(
+        'carol',
+        vala_sources,
+        dependencies: game_deps,
+        include_directories: include_directories('libs/tmx/src', 'libs/lua'),
+        link_with: [tmx_lib, lua_lib],
+    )
+endif

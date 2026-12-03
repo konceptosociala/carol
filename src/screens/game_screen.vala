@@ -16,6 +16,8 @@ namespace Carol.Screens {
         private const int PAUSE_SAVE = 1;
         private const int PAUSE_LOAD = 2;
         private const int PAUSE_MENU = 3;
+        private const int PAUSE_RELOAD = 4;
+        private const float NOTICE_TIME = 8.0f;
 
         private CarolGame game;
         private Renderer renderer;
@@ -25,10 +27,28 @@ namespace Carol.Screens {
         private InventoryView inventory_view = new InventoryView();
         private MenuList? pause = null;
 
-        public GameScreen(CarolGame game, bool from_save) {
+        // Test script to run: a file path, from CAROL_TEST or the debug menu
+        private string? test_path = null;
+        private bool test_from_menu = false;
+
+        private string? notice = null;
+        private Color notice_color = Color(255, 255, 255);
+        private float notice_timer = 0;
+
+        public GameScreen(CarolGame game, bool from_save, string? test_path = null) {
             this.game = game;
             this.renderer = game.renderer;
             this.from_save = from_save;
+            #if DEBUG
+            this.test_from_menu = test_path != null;
+            this.test_path = test_path ?? Environment.get_variable("CAROL_TEST");
+            #endif
+        }
+
+        private void show_notice(string text, Color color) {
+            notice = text;
+            notice_color = color;
+            notice_timer = NOTICE_TIME;
         }
 
         public override void init() {
@@ -53,14 +73,15 @@ namespace Carol.Screens {
 
         #if DEBUG
         private void start_test(World w) {
-            string? test = Environment.get_variable("CAROL_TEST");
-            if (test == null) {
+            if (test_path == null) {
                 return;
             }
-            var task = w.scripts.run_file((!) test, "test");
+            var task = w.scripts.run_file((!) test_path, "test");
             if (task == null) {
-                Debug.error("Cannot start test " + (!) test);
-                game.quit();
+                Debug.error("Cannot start test " + (!) test_path);
+                if (!test_from_menu) {
+                    game.quit();
+                }
                 return;
             }
             ((!) task).blocking = false;
@@ -70,7 +91,7 @@ namespace Carol.Screens {
         public override void update(float dt) {
             if (world == null) {
                 #if DEBUG
-                if (Environment.get_variable("CAROL_TEST") != null) {
+                if (test_path != null && !test_from_menu) {
                     game.quit();
                 }
                 #endif
@@ -79,14 +100,30 @@ namespace Carol.Screens {
             var w = (!) world;
 
             if (w.quit_requested) {
-                game.quit();
-                return;
+                if (!test_from_menu) {
+                    game.quit();
+                    return;
+                }
+                // A test started from the menu leaves the game open with its result
+                w.quit_requested = false;
+                string result = w.scripts.last_print ?? "Test finished";
+                show_notice(result, result.has_prefix("TEST PASSED") ? Color(120, 255, 120) : Color(255, 200, 120));
+            }
+
+            #if DEBUG
+            if (w.scripts.last_error != null) {
+                show_notice((!) w.scripts.last_error, Color(255, 110, 110));
+                w.scripts.last_error = null;
+            }
+            #endif
+            if (notice_timer > 0) {
+                notice_timer -= dt;
             }
 
             if (pause != null || inventory_view.is_open) {
                 #if DEBUG
                 // Keep test scripts going so they can close the menu again
-                if (Environment.get_variable("CAROL_TEST") != null) {
+                if (test_path != null) {
                     w.scripts.update(dt);
                 }
                 #endif
@@ -156,7 +193,11 @@ namespace Carol.Screens {
         }
 
         private void open_pause(World w) {
-            var menu = new MenuList({ "Resume", "Save game", "Load game", "Main menu" });
+            string[] items = { "Resume", "Save game", "Load game", "Main menu" };
+            #if DEBUG
+            items += "Reload scripts";
+            #endif
+            var menu = new MenuList(items);
             menu.scale = 2.5f;
             // Saving mid-cutscene would lose the script's progress
             menu.enabled[PAUSE_SAVE] = !w.scripts.is_running && !w.dialog.is_open && !w.player.is_dead;
@@ -196,8 +237,36 @@ namespace Carol.Screens {
                     game.set_screen(new MainMenuScreen(game));
                     break;
 
+                case PAUSE_RELOAD:
+                    w.scripts.reload_libraries();
+                    ItemRegistry.reload();
+                    Character.clear_cache();
+                    w.toast.show("Scripts reloaded");
+                    pause = null;
+                    break;
+
                 default:
                     break;
+            }
+        }
+
+        private void render_notice() {
+            if (notice == null || notice_timer <= 0) {
+                return;
+            }
+            const float SCALE = 1.5f;
+            string[] lines = wrap_text((!) notice, 50);
+            if (lines.length > 8) {
+                lines = lines[0:8];
+            }
+            float line_h = GLYPH * SCALE + 4;
+            float h = lines.length * line_h + 16;
+            var r = Rect(12, VIEW_HEIGHT - h - 12, VIEW_WIDTH - 24, h);
+            uint8 alpha = (uint8) (float.min(notice_timer / 0.5f, 1) * 230);
+            renderer.fill_rect(r, Color(16, 16, 32, alpha));
+            renderer.draw_rect(r, notice_color.with_alpha(alpha));
+            for (int i = 0; i < lines.length; i++) {
+                renderer.text(r.x + 10, r.y + 8 + i * line_h, lines[i], SCALE, notice_color.with_alpha(alpha));
             }
         }
 
@@ -208,7 +277,7 @@ namespace Carol.Screens {
                 return true;
             }
 
-            if (e.type == EventType.MOUSE_BUTTON_DOWN && w.map != null) {
+            if (e.type == EventType.MOUSE_BUTTON_DOWN && (uint32) e.button.which != uint32.MAX && w.map != null) {
                 var m = (!) w.map;
                 Vector2 world_pos = w.camera.screen_to_world(e.button.x, e.button.y);
                 MapCoord target = m.tile_of(world_pos);
@@ -257,14 +326,10 @@ namespace Carol.Screens {
             }
 
             w.toast.render(renderer);
+            render_notice();
 
             if (w.screenshot_path != null) {
-                SDL.Surface.Surface? shot = SDL.Render.render_read_pixels(renderer.sdl, null);
-                if (shot != null) {
-                    SDL.Surface.save_png((!) shot, (!) w.screenshot_path);
-                    SDL.Surface.destroy_surface((!) shot);
-                    Debug.info("Screenshot: " + (!) w.screenshot_path);
-                }
+                game.screenshot_path = w.screenshot_path;
                 w.screenshot_path = null;
             }
         }

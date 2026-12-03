@@ -37,7 +37,7 @@ namespace Carol.Gameplay {
         }
 
         public static bool map_exists(string name) {
-            return FileUtils.test(get_asset_path("tmx/" + name + ".tmx"), FileTest.EXISTS);
+            return Vfs.exists("tmx/" + name + ".tmx");
         }
 
         public bool input_locked {

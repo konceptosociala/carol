@@ -33,12 +33,8 @@ namespace Carol.Utils.Assets {
             string asset_path, 
             TextureFilter filter = TextureFilter.LINEAR
         ) throws AssetError {
-            string path = get_asset_path(asset_path);
-            if (!FileUtils.test(path, FileTest.EXISTS)) {
-                throw AssetError.asset_not_exist(path);
-            }
-
-            Surface? png = load_png(path);
+            string path = asset_path;
+            Surface? png = load_png_asset(asset_path);
             if (png == null) {
                 throw AssetError.invalid_png_texture(path);
             }
@@ -160,14 +156,16 @@ namespace Carol.Utils.Assets {
         }
     }
 
-    public string get_asset_path(string relative_path) {
-        string? base_path = get_base_path();
-
-        if (base_path == null) {
-            Debug.error("Cannot retrieve base path, asset cannot be loaded: "+relative_path);
-            return "";
+    public Surface? load_png_asset(string rel) {
+        uint8[]? bytes = Vfs.read(rel);
+        if (bytes == null) {
+            return null;
         }
-
-        return Path.build_filename((!) base_path, "../assets", relative_path);
+        var b = (!) bytes;
+        SDL.IOStream.IOStream? io = SDL.IOStream.io_from_const_mem(b, b.length);
+        if (io == null) {
+            return null;
+        }
+        return load_png_io((!) io, true);
     }
 }

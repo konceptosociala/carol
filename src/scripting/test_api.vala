@@ -11,10 +11,26 @@ namespace Carol.Scripting {
             L.push_cfunction(quit); L.set_global("quit");
             L.push_cfunction(dialog_open); L.set_global("dialog_open");
             L.push_cfunction(input_locked); L.set_global("input_locked");
+            L.push_cfunction(character_info); L.set_global("character_info");
 
             // Screenshot folder, set by tests/run.sh
-            L.push_string(Environment.get_variable("CAROL_TEST_OUT") ?? "build/test-out/");
+            L.push_string(test_out());
             L.set_global("TEST_OUT");
+        }
+
+        // CAROL_TEST_OUT, else <override folder>/test-out/
+        private string test_out() {
+            string? env = Environment.get_variable("CAROL_TEST_OUT");
+            if (env != null) {
+                return (!) env;
+            }
+            string? root = Vfs.override_root();
+            if (root == null) {
+                return "";
+            }
+            string dir = Path.build_filename((!) root, "test-out");
+            DirUtils.create_with_parents(dir, 0755);
+            return dir + "/";
         }
 
         private unowned World world() {
@@ -69,6 +85,17 @@ namespace Carol.Scripting {
         private int dialog_open(Lua.State L) {
             L.push_boolean(world().dialog.is_open);
             return 1;
+        }
+
+        private int character_info(Lua.State L) {
+            Characters.Character? c = world().find_character(L.check_string(1));
+            if (c == null) {
+                return 0;
+            }
+            L.push_string(((!) c).display_name);
+            L.push_string(((!) c).sprite_path);
+            L.push_number(((!) c).speed);
+            return 3;
         }
 
         private int input_locked(Lua.State L) {

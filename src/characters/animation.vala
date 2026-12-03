@@ -11,25 +11,6 @@ namespace Carol.Characters {
         FALL,
         GETUP;
 
-        public TileCoord[] get_tiles() {
-            switch (this) {
-                case WALK_UP:
-                    return TileCoord.getRow(8, 9);
-                case WALK_LEFT:
-                    return TileCoord.getRow(9, 9);
-                case WALK_DOWN:
-                    return TileCoord.getRow(10, 9);
-                case WALK_RIGHT:
-                    return TileCoord.getRow(11, 9);
-                case FALL:
-                    return TileCoord.getRow(20, 6);
-                case GETUP:
-                    return TileCoord.getRow(20, 6);
-                default:
-                    assert_not_reached();
-            }
-        }
-
         public static AnimationId walk(Direction d) {
             switch (d) {
                 case Direction.UP: return WALK_UP;

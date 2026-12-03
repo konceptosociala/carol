@@ -105,7 +105,7 @@ function tile_of(who) end
 ---@param id string
 ---@param x integer tile column
 ---@param y integer tile row
----@param sprite? string sprite sheet relative to assets/ (default "anim/carol.png")
+---@param sprite? string sprite sheet relative to assets/; by default anim/<id>.png, or anim/<name>.png for ids like <name>_2
 ---@param dir? Direction
 function npc_spawn(id, x, y, sprite, dir) end
 
@@ -235,3 +235,10 @@ function dialog_open() end
 ---[tests only]
 ---@return boolean
 function input_locked() end
+
+---[tests only] Display name, sprite path and walk speed of a character.
+---@param who string
+---@return string? name
+---@return string? sprite
+---@return number? speed
+function character_info(who) end

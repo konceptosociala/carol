@@ -21,18 +21,26 @@ namespace Carol.Maps {
         public float pixel_width { get { return width * tile_width; } }
         public float pixel_height { get { return height * tile_height; } }
 
+        private Tmx.ResourceManager? resources;
         private Tmx.Map? tmx_holder;
         private unowned Tmx.Map tmx { get { return (!) tmx_holder; } }
         private bool[] solid;
+
+        // Folder that relative image paths of the tileset being parsed are resolved against
+        private static string image_dir = "";
 
         public Map(Renderer renderer, string name) throws AssetError {
             this.name = name;
             static_renderer = renderer;
 
+            // Only tmx_load() sets these defaults; the buffer API needs them too
+            Tmx.alloc_func = (address, len) => { return GLib.realloc(address, len); };
+            Tmx.free_func = (address) => GLib.free(address);
             Tmx.img_load_func = (img_path) => {
-                SDL.Surface.Surface? surface = SDL.Surface.load_png(img_path);
+                string rel = Vfs.exists(img_path) ? img_path : normalize_path(Path.build_filename(image_dir, img_path));
+                SDL.Surface.Surface? surface = load_png_asset(rel);
                 if (surface == null) {
-                    Debug.error("Cannot load tileset image: " + img_path);
+                    Debug.error("Cannot load tileset image: " + rel);
                     return null;
                 }
                 SDL.Render.Texture? texture = SDL.Render.create_texture_from_surface(
@@ -56,16 +64,41 @@ namespace Carol.Maps {
                 }
             };
 
-            string path = get_asset_path("tmx/" + name + ".tmx");
-            if (!FileUtils.test(path, FileTest.EXISTS)) {
+            string path = "tmx/" + name + ".tmx";
+            string? text = Vfs.read_text(path);
+            if (text == null) {
                 throw AssetError.asset_not_exist(path);
             }
 
-            Tmx.Map? maybe_map = new Tmx.Map(path);
+            // libtmx opens external tilesets with fopen, which can't see inside
+            // the APK, so they are read here and handed over from memory.
+            var rc = new Tmx.ResourceManager();
+            try {
+                var tileset_ref = new Regex("<tileset[^>]*\\ssource=\"([^\"]+)\"");
+                MatchInfo match;
+                tileset_ref.match((!) text, 0, out match);
+                while (match.matches()) {
+                    string source = (!) match.fetch(1);
+                    string tsx_path = normalize_path(Path.build_filename("tmx", source));
+                    string? tsx = Vfs.read_text(tsx_path);
+                    if (tsx == null) {
+                        throw AssetError.asset_not_exist(tsx_path);
+                    }
+                    image_dir = Path.get_dirname(tsx_path);
+                    rc.load_tileset_buffer((!) tsx, ((!) tsx).length, source);
+                    match.next();
+                }
+            } catch (RegexError e) {
+                assert_not_reached();
+            }
+
+            image_dir = "tmx";
+            Tmx.Map? maybe_map = rc.load_buffer_vpath((!) text, ((!) text).length, path);
             if (maybe_map == null) {
                 throw AssetError.invalid_tmx_map(path);
             }
             tmx_holder = (owned) maybe_map;
+            resources = (owned) rc;
 
             width = (int) tmx.width;
             height = (int) tmx.height;
@@ -74,6 +107,27 @@ namespace Carol.Maps {
 
             build_collision();
             objects = load_objects();
+        }
+
+        ~Map() {
+            // The map references tilesets owned by the resource manager
+            tmx_holder = null;
+            resources = null;
+        }
+
+        private static string normalize_path(string path) {
+            var parts = new Gee.ArrayList<string>();
+            foreach (string part in path.split("/")) {
+                if (part == "" || part == ".") {
+                    continue;
+                }
+                if (part == ".." && parts.size > 0 && parts.last() != "..") {
+                    parts.remove_at(parts.size - 1);
+                } else {
+                    parts.add(part);
+                }
+            }
+            return string.joinv("/", parts.to_array());
         }
 
         private void build_collision() {

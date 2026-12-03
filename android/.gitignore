@@ -1,0 +1,7 @@
+/build/
+/.gradle/
+/app/build/
+/gradle/
+/gradlew
+/gradlew.bat
+/local.properties

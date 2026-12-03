@@ -22,29 +22,26 @@ namespace Carol.Gameplay {
             return ((!) items)[id];
         }
 
+        public static void reload() {
+            items = null;
+        }
+
         private static void ensure_loaded() {
             if (items != null) {
                 return;
             }
 
             var map = new Gee.HashMap<string, Item>();
-            string dir_path = get_asset_path("items");
 
-            try {
-                var dir = Dir.open(dir_path);
-                string? file_name;
-                while ((file_name = dir.read_name()) != null) {
-                    string id = (!) file_name;
-                    string contents;
-                    FileUtils.get_contents(Path.build_filename(dir_path, id), out contents);
-
-                    string[] lines = contents.strip().split("\n", 2);
-                    string name = lines.length > 0 ? lines[0].strip() : id;
-                    string description = lines.length > 1 ? lines[1].strip() : "";
-                    map[id] = new Item(id, name, description);
+            foreach (string id in Vfs.list("items")) {
+                string? contents = Vfs.read_text("items/" + id);
+                if (contents == null) {
+                    continue;
                 }
-            } catch (Error e) {
-                Debug.error("Cannot read items from %s: %s".printf(dir_path, e.message));
+                string[] lines = ((!) contents).strip().split("\n", 2);
+                string name = lines.length > 0 ? lines[0].strip() : id;
+                string description = lines.length > 1 ? lines[1].strip() : "";
+                map[id] = new Item(id, name, description);
             }
 
             items = map;

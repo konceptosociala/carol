@@ -9,7 +9,6 @@ namespace Carol.Characters {
 
     public class Player : Character {
         public const int MAX_HEALTH = 100;
-        public const string SPRITE = "anim/carol.png";
 
         private int _health = MAX_HEALTH;
         public int health {
@@ -26,8 +25,9 @@ namespace Carol.Characters {
         public bool blocked { get; set; default = false; }
 
         public Player(Renderer renderer) throws AssetError {
-            base(renderer, "player", SPRITE);
-            display_name = "Carol";
+            var spec = CharacterSpec.resolve("carol");
+            base(renderer, "player", spec);
+            display_name = spec.display_name ?? "Carol";
         }
 
         public void update_player(float dt, Map map, bool input_enabled, OverlapCheck overlaps) {
@@ -53,7 +53,7 @@ namespace Carol.Characters {
             }
 
             facing = Direction.from_vector(input, facing);
-            Vector2 velocity = input.normalize().scalar(WALK_SPEED * dt);
+            Vector2 velocity = input.normalize().scalar(speed * dt);
 
             // Move each axis separately so the player slides along walls
             bool moved = false;

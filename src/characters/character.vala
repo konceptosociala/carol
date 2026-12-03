@@ -58,18 +58,14 @@ namespace Carol.Characters {
     }
 
     public class Character : Object {
-        public const int SPRITE_SIZE = 64;
-        public const float HITBOX_OFFSET_X = 18f;
-        public const float HITBOX_OFFSET_Y = 44f;
-        public const float HITBOX_WIDTH = 28f;
-        public const float HITBOX_HEIGHT = 16f;
-        public const float WALK_SPEED = 72f;
-
         private static Gee.HashMap<string, Texture>? sheet_cache = null;
 
         public string id { get; protected set; }
         public string display_name { get; set; }
         public string sprite_path { get; private set; }
+        public float speed { get; set; }
+
+        private Rect box;
 
         public Vector2 position = Vector2(0, 0);
         public Direction facing = Direction.DOWN;
@@ -85,48 +81,56 @@ namespace Carol.Characters {
         private int path_index = 0;
         private Gee.HashMap<AnimationId, Animation> animations;
 
-        public Character(Renderer renderer, string id, string sprite_path) throws AssetError {
+        public Character(Renderer renderer, string id, CharacterSpec spec) throws AssetError {
             this.id = id;
-            this.display_name = id;
-            this.sprite_path = sprite_path;
+            this.display_name = spec.display_name ?? id;
+            this.sprite_path = spec.sprite;
+            this.speed = spec.speed;
+            this.box = spec.hitbox;
 
-            Texture sheet = load_sheet(renderer, sprite_path);
+            Texture sheet = load_sheet(renderer, spec);
 
             animations = new Gee.HashMap<AnimationId, Animation>();
-            foreach (var walk in new AnimationId[] { AnimationId.WALK_UP, AnimationId.WALK_LEFT, AnimationId.WALK_DOWN, AnimationId.WALK_RIGHT }) {
-                animations[walk] = new Animation(sheet, walk.get_tiles())
-                    .with_speed(10.0f)
-                    .with_looped(true);
-            }
-            animations[AnimationId.FALL] = new Animation(sheet, AnimationId.FALL.get_tiles())
-                .with_speed(8.0f);
-            animations[AnimationId.GETUP] = new Animation(sheet, AnimationId.GETUP.get_tiles())
-                .with_speed(8.0f)
-                .with_reversed(true);
+            animations[AnimationId.WALK_UP] = walk_animation(sheet, spec.walk_up);
+            animations[AnimationId.WALK_LEFT] = walk_animation(sheet, spec.walk_left);
+            animations[AnimationId.WALK_DOWN] = walk_animation(sheet, spec.walk_down);
+            animations[AnimationId.WALK_RIGHT] = walk_animation(sheet, spec.walk_right);
+            animations[AnimationId.FALL] = new Animation(sheet, spec.fall.tiles())
+                .with_speed(spec.fall.fps)
+                .with_reversed(spec.fall.reversed);
+            animations[AnimationId.GETUP] = new Animation(sheet, spec.getup.tiles())
+                .with_speed(spec.getup.fps)
+                .with_reversed(spec.getup.reversed);
         }
 
-        private static Texture load_sheet(Renderer renderer, string sprite_path) throws AssetError {
+        private static Animation walk_animation(Texture sheet, AnimSpec a) {
+            return new Animation(sheet, a.tiles())
+                .with_speed(a.fps)
+                .with_looped(true);
+        }
+
+        public static void clear_cache() {
+            sheet_cache = null;
+        }
+
+        private static Texture load_sheet(Renderer renderer, CharacterSpec spec) throws AssetError {
             if (sheet_cache == null) {
                 sheet_cache = new Gee.HashMap<string, Texture>();
             }
             var cache = (!) sheet_cache;
+            string key = "%s@%dx%d".printf(spec.sprite, spec.frame_width, spec.frame_height);
 
-            if (!cache.has_key(sprite_path)) {
-                cache[sprite_path] = new Texture.with_tiles(
-                    renderer, sprite_path, SPRITE_SIZE, SPRITE_SIZE, TextureFilter.NEAREST
+            if (!cache.has_key(key)) {
+                cache[key] = new Texture.with_tiles(
+                    renderer, spec.sprite, spec.frame_width, spec.frame_height, TextureFilter.NEAREST
                 );
             }
-            return cache[sprite_path];
+            return cache[key];
         }
 
         public Rect hitbox {
             get {
-                return Rect(
-                    position.x + HITBOX_OFFSET_X,
-                    position.y + HITBOX_OFFSET_Y,
-                    HITBOX_WIDTH,
-                    HITBOX_HEIGHT
-                );
+                return Rect(position.x + box.x, position.y + box.y, box.w, box.h);
             }
         }
 
@@ -136,8 +140,8 @@ namespace Carol.Characters {
 
         public void set_feet(Vector2 p) {
             position = Vector2(
-                p.x - HITBOX_OFFSET_X - HITBOX_WIDTH / 2,
-                p.y - HITBOX_OFFSET_Y - HITBOX_HEIGHT / 2
+                p.x - box.x - box.w / 2,
+                p.y - box.y - box.h / 2
             );
         }
 
@@ -192,7 +196,7 @@ namespace Carol.Characters {
             }
 
             var p = (!) path;
-            float step = WALK_SPEED * dt;
+            float step = speed * dt;
             is_walking = true;
 
             while (step > 0 && path_index < p.coords.length) {

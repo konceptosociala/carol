@@ -1,0 +1,31 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace = 'com.konceptosociala.carol'
+    compileSdk = 36
+
+    defaultConfig {
+        applicationId = 'com.konceptosociala.carol'
+        minSdk = 28
+        targetSdk = 36
+        versionCode = 1
+        versionName = '0.1'
+    }
+
+    buildFeatures {
+        buildConfig = true
+    }
+
+    sourceSets.main {
+        // Filled by android/build.sh: SDL's Java glue and the native libraries
+        java.srcDirs += '../build/sdl-java'
+        jniLibs.srcDirs = ['../build/jniLibs']
+        assets.srcDirs = ['../../assets']
+    }
+
+    lint {
+        abortOnError = false
+    }
+}

@@ -12,6 +12,7 @@ namespace Carol.Utils {
         public Renderer renderer { get; construct; }
         public ScreenManager screen_manager { get; private set; }
         private bool running = true;
+        public string? screenshot_path = null;
 
         public Game(
             string title,
@@ -50,6 +51,7 @@ namespace Carol.Utils {
         }
 
         public void run() {
+            Input.init();
             init();
             loop();
             shutdown();
@@ -79,6 +81,10 @@ namespace Carol.Utils {
                     if (e.type == EventType.QUIT)
                         running = false;
 
+                    int win_w, win_h;
+                    SDL.Render.get_current_render_output_size(renderer.sdl, out win_w, out win_h);
+                    Input.process(e, win_w, win_h);
+
                     SDL.Render.convert_event_to_render_coordinates(renderer.sdl, ref e);
 
                     on_event(e);
@@ -98,12 +104,27 @@ namespace Carol.Utils {
 
                 render(dt);
                 screen_manager.current_screen.render(dt);
+                Input.render_touch(renderer);
+                save_screenshot();
 
                 SDL.Render.render_present(renderer.sdl);
             }
         }
 
         protected virtual void on_event(Event e) {}
+
+        private void save_screenshot() {
+            if (screenshot_path == null) {
+                return;
+            }
+            SDL.Surface.Surface? shot = SDL.Render.render_read_pixels(renderer.sdl, null);
+            if (shot != null) {
+                SDL.Surface.save_png((!) shot, (!) screenshot_path);
+                SDL.Surface.destroy_surface((!) shot);
+                Debug.info("Screenshot: " + (!) screenshot_path);
+            }
+            screenshot_path = null;
+        }
     }
 
     public class ScreenManager {

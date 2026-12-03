@@ -11,7 +11,7 @@ namespace Carol.Gameplay {
         private const int VERSION = 1;
 
         public string path() {
-            return Path.build_filename(Environment.get_user_data_dir(), "carol", "save.ini");
+            return Path.build_filename(Vfs.pref_path(), "save.ini");
         }
 
         public bool exists() {

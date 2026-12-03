@@ -7,7 +7,9 @@ using Carol.Screens;
 
 public class CarolGame : Game {
     public CarolGame() {
-        #if DEBUG
+        #if ANDROID
+        base("Carol", 640, 480, WindowFlags.FULLSCREEN);
+        #elif DEBUG
         base("Carol", 1280, 960, WindowFlags.RESIZABLE);
         #else
         base("Carol", 640, 480, WindowFlags.FULLSCREEN);
@@ -26,7 +28,10 @@ public class CarolGame : Game {
     }
 
     public static int main(string[] args) {
-        Init.init(InitFlags.VIDEO);
+        #if ANDROID
+        SDL.Hints.set_hint(SDL.Hints.ORIENTATIONS, "LandscapeLeft LandscapeRight");
+        #endif
+        Init.init(InitFlags.VIDEO | InitFlags.GAMEPAD);
 
         CarolGame game = new CarolGame();
         game.run();

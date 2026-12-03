@@ -33,6 +33,10 @@ namespace Carol.Scripting {
 
         public bool is_running { get { return tasks.size > 0; } }
 
+        // Last print() and last script error, shown on screen in debug builds
+        public string? last_print = null;
+        public string? last_error = null;
+
         public bool is_blocking {
             get {
                 foreach (var t in tasks) {
@@ -66,7 +70,7 @@ namespace Carol.Scripting {
             #if DEBUG
             TestApi.register(L);
             #endif
-            load_libraries();
+            reload_libraries();
         }
 
         ~ScriptRunner() {
@@ -76,54 +80,57 @@ namespace Carol.Scripting {
         }
 
         public static string script_path(string name) {
-            return get_asset_path("scripts/" + name + ".lua");
+            return "scripts/" + name + ".lua";
         }
 
         public static bool script_exists(string name) {
-            return FileUtils.test(script_path(name), FileTest.EXISTS);
+            return Vfs.exists(script_path(name));
         }
 
-        private void load_libraries() {
-            string dir_path = get_asset_path("scripts/lib");
-            var files = new Gee.ArrayList<string>();
-
-            try {
-                var dir = Dir.open(dir_path);
-                string? file_name;
-                while ((file_name = dir.read_name()) != null) {
-                    if (((!) file_name).has_suffix(".lua")) {
-                        files.add((!) file_name);
-                    }
+        public void reload_libraries() {
+            foreach (string file_name in Vfs.list("scripts/lib", ".lua")) {
+                string path = "scripts/lib/" + file_name;
+                uint8[]? code = Vfs.read(path);
+                if (code == null) {
+                    continue;
                 }
-            } catch (FileError e) {
-                return;
-            }
-
-            files.sort();
-            foreach (string file_name in files) {
-                string path = Path.build_filename(dir_path, file_name);
-                if (L.load_filex(path, "t") != Lua.Status.OK || L.pcall(0, 0, 0) != Lua.Status.OK) {
-                    Debug.error("Script library %s: %s".printf(file_name, L.to_string(-1) ?? "unknown error"));
+                if (L.load_bufferx((!) code, "@" + path, "t") != Lua.Status.OK || L.pcall(0, 0, 0) != Lua.Status.OK) {
+                    report("Script library %s: %s".printf(file_name, L.to_string(-1) ?? "unknown error"));
                 }
                 L.set_top(0);
             }
         }
 
         public Task? run(string name) {
-            return run_file(script_path(name), name);
-        }
-
-        public Task? run_file(string path, string name) {
-            if (!FileUtils.test(path, FileTest.EXISTS)) {
+            string path = script_path(name);
+            uint8[]? code = Vfs.read(path);
+            if (code == null) {
                 Debug.warn("Script not found: " + path);
                 return null;
             }
+            return start((!) code, path, name);
+        }
 
+        // Runs a file outside the game data (test scripts).
+        public Task? run_file(string path, string name) {
+            size_t size;
+            void* data = SDL.IOStream.load_file(path, out size);
+            if (data == null) {
+                Debug.warn("Script not found: " + path);
+                return null;
+            }
+            var code = new uint8[size];
+            Memory.copy(code, data, size);
+            SDL.StdInc.free(data);
+            return start(code, path, name);
+        }
+
+        private Task? start(uint8[] code, string path, string name) {
             unowned Lua.State thread = L.new_thread();
             int thread_ref = L.ref(Lua.REGISTRYINDEX);
 
-            if (thread.load_filex(path, "t") != Lua.Status.OK) {
-                Debug.error("Script %s: %s".printf(name, thread.to_string(-1) ?? "unknown error"));
+            if (thread.load_bufferx(code, "@" + path, "t") != Lua.Status.OK) {
+                report("Script %s: %s".printf(name, thread.to_string(-1) ?? "unknown error"));
                 L.unref(Lua.REGISTRYINDEX, thread_ref);
                 return null;
             }
@@ -215,10 +222,15 @@ namespace Carol.Scripting {
                 default:
                     string msg = task.thread.to_string(-1) ?? "unknown error";
                     task.thread.traceback(task.thread, msg, 0);
-                    Debug.error("Script %s failed: %s".printf(task.name, task.thread.to_string(-1) ?? msg));
+                    report("Script %s failed: %s".printf(task.name, task.thread.to_string(-1) ?? msg));
                     finish(task);
                     break;
             }
+        }
+
+        private void report(string message) {
+            Debug.error(message);
+            last_error = message;
         }
 
         private void finish(Task task) {

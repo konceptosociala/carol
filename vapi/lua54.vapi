@@ -80,6 +80,8 @@ namespace Lua {
         public unowned string? to_string (int idx);
         [CCode (cname = "lua_tonumberx")]
         public double to_numberx (int idx, out bool isnum);
+        [CCode (cname = "lua_tonumber")]
+        public double to_number (int idx);
         [CCode (cname = "lua_toboolean")]
         public bool to_boolean (int idx);
         [CCode (cname = "lua_rawlen")]
@@ -94,6 +96,8 @@ namespace Lua {
         public Type get_global (string name);
         [CCode (cname = "lua_setfield")]
         public void set_field (int idx, string k);
+        [CCode (cname = "lua_getfield")]
+        public Type get_field (int idx, string k);
 
         // Threads
         [CCode (cname = "lua_newthread")]
@@ -118,6 +122,8 @@ namespace Lua {
         public int ref (int t);
         [CCode (cname = "luaL_unref")]
         public void unref (int t, int r);
+        [CCode (cname = "luaL_loadbufferx")]
+        public Status load_bufferx ([CCode (array_length_type = "size_t")] uint8[] buff, string name, string? mode);
         [CCode (cname = "luaL_loadfilex")]
         public Status load_filex (string filename, string? mode);
         [CCode (cname = "luaL_traceback")]
