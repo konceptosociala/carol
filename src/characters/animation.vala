@@ -2,7 +2,7 @@ using Carol.Utils.Assets;
 using Carol.Utils.Render;
 using Carol.Utils.Math;
 
-namespace Carol.Character.Animations {
+namespace Carol.Characters {
 
     public enum AnimationId {
         WALK_UP,
@@ -26,9 +26,19 @@ namespace Carol.Character.Animations {
                     return TileCoord.getRow(20, 6);
                 case GETUP:
                     return TileCoord.getRow(20, 6);
+                default:
+                    assert_not_reached();
             }
 
-            assert_not_reached();
+        }
+
+        public static AnimationId walk(Direction d) {
+            switch (d) {
+                case Direction.UP: return WALK_UP;
+                case Direction.LEFT: return WALK_LEFT;
+                case Direction.RIGHT: return WALK_RIGHT;
+                default: return WALK_DOWN;
+            }
         }
     }
 

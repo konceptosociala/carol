@@ -3,29 +3,42 @@
         "height": 4300,
         "width": 2
     },
-    "activeFile": "/home/ks/doc/projects/carol_legacy/assets/tmx/test0100.tmx",
+    "activeFile": "test0100.tmx",
     "expandedProjectPaths": [
+        "."
     ],
     "fileStates": {
         "/home/ks/doc/projects/carol_legacy/assets/tmx/test0100.tmx": {
-            "scale": 4.4035,
+            "scale": 2.1179,
             "selectedLayer": 0,
             "viewCenter": {
-                "x": 565.5728397865335,
-                "y": 308.9587827864199
+                "x": 508.28651022239006,
+                "y": 290.145899239813
             }
         },
         "/home/ks/doc/projects/carol_legacy/assets/tmx/tiles/magecity.tsx": {
+            "scaleInDock": 1
+        },
+        "test0100.tmx": {
+            "scale": 1.1538541666666666,
+            "selectedLayer": 0,
+            "viewCenter": {
+                "x": 392.16394330594926,
+                "y": 260.43152478107794
+            }
+        },
+        "tiles/magecity.tsx": {
             "scaleInDock": 1
         }
     },
     "last.imagePath": "/home/nutov2/doc/ks/proj/carol/assets/tmx/tiles",
     "map.lastUsedFormat": "tmx",
     "openFiles": [
-        "/home/ks/doc/projects/carol_legacy/assets/tmx/test0100.tmx"
+        "test0100.tmx"
     ],
-    "project": "",
+    "project": "carol.tiled-project",
     "recentFiles": [
+        "test0100.tmx",
         "/home/ks/doc/projects/carol_legacy/assets/tmx/test0100.tmx"
     ],
     "tileset.lastUsedFormat": "tsx"

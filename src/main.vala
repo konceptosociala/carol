@@ -1,22 +1,28 @@
 using SDL;
-using SDL.Timer;
 using SDL.Init;
 using SDL.Video;
-using SDL.Render;
-using SDL.Events;
 
 using Carol.Utils;
 using Carol.Screens;
 
 public class CarolGame : Game {
-    public UIManager ui { get; set; }
 
     public CarolGame() {
-        base("Game", 640, 480, WindowFlags.FULLSCREEN);
+        #if DEBUG
+        base("Carol", 1280, 960, WindowFlags.RESIZABLE);
+        #else
+        base("Carol", 640, 480, WindowFlags.FULLSCREEN);
+        #endif
     }
 
     protected override void init() {
-        ui = new UIManager(renderer);
+        #if DEBUG
+        // Test mode skips the menu (see tests/README.md)
+        if (Environment.get_variable("CAROL_TEST") != null) {
+            set_screen(new GameScreen(this, Environment.get_variable("CAROL_TEST_LOAD") == "1"));
+            return;
+        }
+        #endif
         set_screen(new MainMenuScreen(this));
     }
 
@@ -25,7 +31,7 @@ public class CarolGame : Game {
 
         CarolGame game = new CarolGame();
         game.run();
-        
+
         return 0;
     }
 }

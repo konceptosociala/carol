@@ -13168,7 +13168,7 @@ namespace SDL.Events {
     public static void pump_events ();
 
     [CCode (cname = "SDL_PushEvent")]
-    public static bool push_event (Event event);
+    public static bool push_event (ref Event event);
 
     [CCode (cname = "SDL_RegisterEvents")]
     public static uint32 register_events (int num_events);

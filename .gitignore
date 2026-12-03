@@ -3,5 +3,6 @@
 build/
 builddir/
 release/
-run.sh
-release.sh
+/run.sh
+/release.sh
+build-test/

@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<map version="1.10" tiledversion="1.11.2" orientation="orthogonal" renderorder="right-down" width="30" height="20" tilewidth="32" tileheight="32" infinite="0" nextlayerid="5" nextobjectid="12">
+<map version="1.10" tiledversion="1.11.2" orientation="orthogonal" renderorder="right-down" width="30" height="20" tilewidth="32" tileheight="32" infinite="0" nextlayerid="6" nextobjectid="15">
  <tileset firstgid="1" source="tiles/magecity.tsx"/>
  <layer id="1" name="Background" width="30" height="20">
   <data encoding="csv">
@@ -73,4 +73,24 @@
 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
 </data>
  </layer>
+ <objectgroup id="5" name="Objects">
+  <object id="12" name="default" x="80" y="496">
+   <properties>
+    <property name="type" value="spawn"/>
+   </properties>
+   <point/>
+  </object>
+  <object id="13" name="from_town" x="880" y="400">
+   <properties>
+    <property name="facing" value="left"/>
+    <property name="type" value="spawn"/>
+   </properties>
+   <point/>
+  </object>
+  <object id="14" name="to_town" x="928" y="0" width="32" height="640">
+   <properties>
+    <property name="type" value="trigger"/>
+   </properties>
+  </object>
+ </objectgroup>
 </map>

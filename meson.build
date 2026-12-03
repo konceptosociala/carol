@@ -24,6 +24,21 @@ tmx_sources = [
     'libs/tmx/src/tmx_xml.c',
 ]
 
+# libs/lua is the official Lua repository (submodule); skip the
+# standalone interpreter, the test library and the single-file build.
+lua_sources = run_command(
+    'find', 'libs/lua', '-maxdepth', '1', '-name', 'l*.c',
+    '!', '-name', 'lua.c', '!', '-name', 'ltests.c',
+    check: true
+).stdout().strip().split('\n')
+
+lua_lib = static_library(
+    'lua',
+    lua_sources,
+    c_args: ['-DLUA_USE_POSIX', '-w'],
+    include_directories: include_directories('libs/lua'),
+)
+
 libxml2_dep = dependency('libxml-2.0')
 zlib_dep = dependency('zlib')
 
@@ -47,8 +62,9 @@ executable(
         meson.get_compiler('vala').find_library('sdl3', dirs : vapi_dir),
         # meson.get_compiler('vala').find_library('sdl3-image', dirs : vapi_dir),
         meson.get_compiler('vala').find_library('tmx', dirs : vapi_dir),
+        meson.get_compiler('vala').find_library('lua54', dirs : vapi_dir),
         meson.get_compiler('c').find_library('m'),
     ],
-    include_directories: include_directories('libs/tmx/src'),
-    link_with: tmx_lib,
+    include_directories: include_directories('libs/tmx/src', 'libs/lua'),
+    link_with: [tmx_lib, lua_lib],
 )

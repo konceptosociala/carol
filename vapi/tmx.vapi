@@ -372,13 +372,13 @@ namespace Tmx {
 		public Map.from_fd (int fd);
 
 		[CCode (cname = "tmx_get_tile")]
-		public Tile? get_tile (uint gid);
+		public unowned Tile? get_tile (uint gid);
 		[CCode (cname = "tmx_find_layer_by_id")]
-		public Layer? find_layer_by_id (int id);
+		public unowned Layer? find_layer_by_id (int id);
 		[CCode (cname = "tmx_find_layer_by_name")]
-		public Layer? find_layer_by_name (string name);
+		public unowned Layer? find_layer_by_name (string name);
 		[CCode (cname = "tmx_find_object_by_id")]
-		public Object? find_object_by_id (uint id);
+		public unowned Object? find_object_by_id (uint id);
 		[CCode (cname = "tmx_find_tileset_by_name")]
 		public TilesetList? find_tileset_by_name (string name);
 	}
@@ -390,7 +390,7 @@ namespace Tmx {
 	public Map? load_callback (ReadFunctor callback, void* userdata);
 
 	[CCode (cname = "tmx_get_property")]
-	public Property? get_property (Properties hash, string key);
+	public unowned Property? get_property (Properties hash, string key);
 
 	[CCode (cname = "tmx_property_functor", has_target = false)]
 	public delegate void PropertyFunctor (Property property, void* userdata);

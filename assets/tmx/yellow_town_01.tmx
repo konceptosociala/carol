@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<map version="1.8" tiledversion="1.8.2" orientation="orthogonal" renderorder="right-down" width="30" height="30" tilewidth="32" tileheight="32" infinite="0" nextlayerid="6" nextobjectid="5">
+<map version="1.8" tiledversion="1.8.2" orientation="orthogonal" renderorder="right-down" width="30" height="30" tilewidth="32" tileheight="32" infinite="0" nextlayerid="6" nextobjectid="9">
  <tileset firstgid="1" source="tiles/magecity.tsx"/>
  <layer id="1" name="Background" width="30" height="30">
   <data encoding="csv">
@@ -105,6 +105,33 @@
  </layer>
  <objectgroup id="5" name="Objects">
   <object id="3" name="empty_box" x="416" y="448" width="32" height="32">
+   <properties>
+    <property name="type" value="interactive"/>
+   </properties>
+  </object>
+  <object id="5" name="default" x="336" y="272">
+   <properties>
+    <property name="facing" value="down"/>
+    <property name="type" value="spawn"/>
+   </properties>
+   <point/>
+  </object>
+  <object id="6" name="from_test" x="880" y="272">
+   <properties>
+    <property name="facing" value="left"/>
+    <property name="type" value="spawn"/>
+   </properties>
+   <point/>
+  </object>
+  <object id="7" name="julia" x="528" y="272">
+   <properties>
+    <property name="display_name" value="Julia"/>
+    <property name="facing" value="left"/>
+    <property name="type" value="npc"/>
+   </properties>
+   <point/>
+  </object>
+  <object id="8" name="to_test_map" x="928" y="0" width="32" height="960">
    <properties>
     <property name="type" value="trigger"/>
    </properties>

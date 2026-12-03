@@ -24,8 +24,8 @@ namespace Carol.Utils {
             SDL.Render.Renderer? r;
 
             SDL.Render.create_window_and_renderer(
-                title, 
-                width, 
+                title,
+                width,
                 height,
                 window_flags,
                 out w,
@@ -36,10 +36,18 @@ namespace Carol.Utils {
             assert(r != null);
 
             Object (
-                window: (!) w, 
+                window: (!) w,
                 renderer: new Renderer((!) r)
             );
-            
+
+            // Fixed logical resolution, letterboxed to the window
+            SDL.Render.set_render_logical_presentation(
+                renderer.sdl,
+                VIEW_WIDTH,
+                VIEW_HEIGHT,
+                SDL.Render.RendererLogicalPresentation.LETTERBOX
+            );
+
             screen_manager = new ScreenManager(this);
         }
 
@@ -54,8 +62,9 @@ namespace Carol.Utils {
         protected virtual void render(float dt) {}
         protected virtual void shutdown() {}
 
+        /** Switches screens at the start of the next frame. */
         public void set_screen(Screen screen) {
-            screen_manager.current_screen = screen;
+            screen_manager.request(screen);
         }
 
         public void quit() {
@@ -67,16 +76,22 @@ namespace Carol.Utils {
             uint64 last = get_ticks();
 
             while (running) {
+                screen_manager.apply_pending();
+
                 while (poll_event(out e)) {
                     if (e.type == EventType.QUIT)
                         running = false;
+
+                    // Mouse positions in logical (view) pixels
+                    SDL.Render.convert_event_to_render_coordinates(renderer.sdl, ref e);
 
                     on_event(e);
                     screen_manager.current_screen.on_event(e);
                 }
 
                 uint64 now = get_ticks();
-                float dt = (now - last) / 1000.0f;
+                // Clamp to avoid huge steps after a stall (e.g. map loading)
+                float dt = float.min((now - last) / 1000.0f, 0.1f);
                 last = now;
 
                 update(dt);
@@ -96,15 +111,29 @@ namespace Carol.Utils {
     }
 
     public class ScreenManager {
-        private Game game;
-        private Screen _current_screen;
+        private unowned Game game;
+        private Screen? _current_screen = null;
+
+        private Screen? pending = null;
 
         public Screen current_screen {
-            get { return _current_screen; }
-            set {
-                _current_screen = value;
-                _current_screen.init();
+            get { return (!) _current_screen; }
+        }
+
+        public void request(Screen screen) {
+            pending = screen;
+        }
+
+        public void apply_pending() {
+            if (pending == null) {
+                return;
             }
+            if (_current_screen != null) {
+                ((!) _current_screen).shutdown();
+            }
+            _current_screen = pending;
+            pending = null;
+            ((!) _current_screen).init();
         }
 
         public ScreenManager(Game game) {
