@@ -5,11 +5,6 @@ using Carol.Gameplay;
 using Carol.Maps;
 
 namespace Carol.Scripting {
-
-    // -------------------------------------------------------------------- //
-    //  Waits used by the API
-    // -------------------------------------------------------------------- //
-
     public class TimeWait : Wait {
         private float remaining;
 
@@ -46,7 +41,6 @@ namespace Carol.Scripting {
         }
     }
 
-    /** Waits until a character stops walking along its path. */
     public class MoveWait : Wait {
         private string id;
 
@@ -65,7 +59,6 @@ namespace Carol.Scripting {
         }
     }
 
-    /** Waits until a fall / get-up animation is over. */
     public class LayWait : Wait {
         private string id;
 
@@ -85,7 +78,6 @@ namespace Carol.Scripting {
         }
     }
 
-    /** Fade out -> load the map -> fade in. */
     public class LevelWait : Wait {
         private string map_name;
         private string? spawn;
@@ -114,34 +106,19 @@ namespace Carol.Scripting {
         }
     }
 
-    // -------------------------------------------------------------------- //
-    //  API functions
-    // -------------------------------------------------------------------- //
-
-    /**
-     * Functions available to Lua scripts. See assets/scripts/README.md.
-     *
-     * Note on yields: `lua_yield` and `luaL_check*` errors leave the C
-     * function with a longjmp, so yielding functions only keep unowned
-     * locals (anything owned would leak).
-     */
     namespace Api {
-
         public void register(Lua.State L) {
-            // Dialog
             L.push_cfunction(say); L.set_global("say");
             L.push_cfunction(say_as); L.set_global("say_as");
             L.push_cfunction(choice); L.set_global("choice");
             L.push_cfunction(choice_as); L.set_global("choice_as");
             L.push_cfunction(notify); L.set_global("notify");
 
-            // Flow
             L.push_cfunction(wait); L.set_global("wait");
             L.push_cfunction(parallel); L.set_global("parallel");
             L.push_cfunction(background); L.set_global("background");
             L.push_cfunction(print); L.set_global("print");
 
-            // Characters
             L.push_cfunction(move); L.set_global("move");
             L.push_cfunction(move_async); L.set_global("move_async");
             L.push_cfunction(wait_move); L.set_global("wait_move");
@@ -154,20 +131,17 @@ namespace Carol.Scripting {
             L.push_cfunction(npc_remove); L.set_global("npc_remove");
             L.push_cfunction(npc_exists); L.set_global("npc_exists");
 
-            // Player
             L.push_cfunction(player_block); L.set_global("player_block");
             L.push_cfunction(player_unblock); L.set_global("player_unblock");
             L.push_cfunction(hurt); L.set_global("hurt");
             L.push_cfunction(heal); L.set_global("heal");
             L.push_cfunction(health); L.set_global("health");
 
-            // Items
             L.push_cfunction(give_item); L.set_global("give_item");
             L.push_cfunction(take_item); L.set_global("take_item");
             L.push_cfunction(has_item); L.set_global("has_item");
             L.push_cfunction(item_count); L.set_global("item_count");
 
-            // World & effects
             L.push_cfunction(goto_level); L.set_global("goto_level");
             L.push_cfunction(map_name); L.set_global("map_name");
             L.push_cfunction(fade_out); L.set_global("fade_out");
@@ -175,17 +149,12 @@ namespace Carol.Scripting {
             L.push_cfunction(flash); L.set_global("flash");
             L.push_cfunction(set_bg); L.set_global("set_bg");
 
-            // State
             L.push_cfunction(flag); L.set_global("flag");
             L.push_cfunction(set_flag); L.set_global("set_flag");
             L.push_cfunction(clear_flag); L.set_global("clear_flag");
             L.push_cfunction(get_var); L.set_global("get_var");
             L.push_cfunction(set_var); L.set_global("set_var");
         }
-
-        // ---------------------------------------------------------------- //
-        //  Helpers
-        // ---------------------------------------------------------------- //
 
         private unowned World world() {
             return ((!) ScriptRunner.active).world;
@@ -196,7 +165,6 @@ namespace Carol.Scripting {
             return L.error();
         }
 
-        /** Suspends the calling script until `w` is done. */
         private int suspend(Lua.State L, owned Wait w) {
             if (!attach_wait(L, (owned) w)) {
                 return fail(L, "this function can only be called from a running script");
@@ -260,24 +228,17 @@ namespace Carol.Scripting {
             return (!) c;
         }
 
-        // ---------------------------------------------------------------- //
-        //  Dialog
-        // ---------------------------------------------------------------- //
-
-        /** say(text, ...) — one page per argument. */
         private int say(Lua.State L) {
             world().dialog.show(null, strings_from(L, 1));
             return suspend(L, new DialogWait(false));
         }
 
-        /** say_as(who, text, ...) — `who` is a character id or any name. */
         private int say_as(Lua.State L) {
             unowned string who = L.check_string(1);
             world().dialog.show(world().display_name(who), strings_from(L, 2));
             return suspend(L, new DialogWait(false));
         }
 
-        /** choice(options) or choice(prompt, options) -> index (1-based). */
         private int choice(Lua.State L) {
             if (L.type(1) == Lua.Type.TABLE) {
                 world().dialog.show_choice(null, null, string_table(L, 1));
@@ -288,7 +249,6 @@ namespace Carol.Scripting {
             return suspend(L, new DialogWait(true));
         }
 
-        /** choice_as(who, prompt, options) -> index (1-based). */
         private int choice_as(Lua.State L) {
             unowned string who = L.check_string(1);
             unowned string prompt = L.check_string(2);
@@ -296,23 +256,16 @@ namespace Carol.Scripting {
             return suspend(L, new DialogWait(true));
         }
 
-        /** notify(text) — short message at the top of the screen. */
         private int notify(Lua.State L) {
             world().toast.show(L.check_string(1));
             return 0;
         }
 
-        // ---------------------------------------------------------------- //
-        //  Flow
-        // ---------------------------------------------------------------- //
-
-        /** wait(seconds) */
         private int wait(Lua.State L) {
             float seconds = (float) L.check_number(1);
             return suspend(L, new TimeWait(seconds));
         }
 
-        /** parallel(fn, fn, ...) — runs all functions at once, returns when all finish. */
         private int parallel(Lua.State L) {
             int n = L.get_top();
             for (int i = 1; i <= n; i++) {
@@ -339,7 +292,6 @@ namespace Carol.Scripting {
             return true;
         }
 
-        /** background() — this script no longer blocks the player's input. */
         private int background(Lua.State L) {
             Task? task = ((!) ScriptRunner.active).find(L);
             if (task != null) {
@@ -364,11 +316,6 @@ namespace Carol.Scripting {
             return 0;
         }
 
-        // ---------------------------------------------------------------- //
-        //  Characters ("player" or an NPC id)
-        // ---------------------------------------------------------------- //
-
-        /** Starts walking; returns false if the character or path does not exist. */
         private bool start_move(Lua.State L) {
             Character? c = character_arg(L, 1);
             int x = (int) L.check_integer(2);
@@ -389,7 +336,6 @@ namespace Carol.Scripting {
             return true;
         }
 
-        /** move(who, x, y) -> bool — walks to tile (x, y) and waits. */
         private int move(Lua.State L) {
             if (!start_move(L)) {
                 L.push_boolean(false);
@@ -398,18 +344,15 @@ namespace Carol.Scripting {
             return suspend(L, new MoveWait(L.check_string(1)));
         }
 
-        /** move_async(who, x, y) -> bool — starts walking, does not wait. */
         private int move_async(Lua.State L) {
             L.push_boolean(start_move(L));
             return 1;
         }
 
-        /** wait_move(who) — waits until the character stops walking. */
         private int wait_move(Lua.State L) {
             return suspend(L, new MoveWait(L.check_string(1)));
         }
 
-        /** teleport(who, x, y [, dir]) */
         private int teleport(Lua.State L) {
             Character? c = character_arg(L, 1);
             int x = (int) L.check_integer(2);
@@ -428,7 +371,6 @@ namespace Carol.Scripting {
             return 0;
         }
 
-        /** face(who, dir_or_character) */
         private int face(Lua.State L) {
             Character? c = character_arg(L, 1);
             unowned string target = L.check_string(2);
@@ -450,7 +392,6 @@ namespace Carol.Scripting {
             return 0;
         }
 
-        /** Starts falling / getting up; false if there is no such character. */
         private bool start_lay(Lua.State L, bool down) {
             Character? c = character_arg(L, 1);
             if (c == null) {
@@ -464,7 +405,6 @@ namespace Carol.Scripting {
             return true;
         }
 
-        /** fall(who) — plays the fall animation and waits. */
         private int fall(Lua.State L) {
             if (!start_lay(L, true)) {
                 return fail(L, "fall: no such character");
@@ -472,7 +412,6 @@ namespace Carol.Scripting {
             return suspend(L, new LayWait(L.check_string(1)));
         }
 
-        /** getup(who) — plays the get-up animation and waits. */
         private int getup(Lua.State L) {
             if (!start_lay(L, false)) {
                 return fail(L, "getup: no such character");
@@ -480,7 +419,6 @@ namespace Carol.Scripting {
             return suspend(L, new LayWait(L.check_string(1)));
         }
 
-        /** tile_of(who) -> x, y */
         private int tile_of(Lua.State L) {
             Character? c = character_arg(L, 1);
             if (c == null || world().map == null) {
@@ -492,7 +430,6 @@ namespace Carol.Scripting {
             return 2;
         }
 
-        /** npc_spawn(id, x, y [, sprite [, dir]]) */
         private int npc_spawn(Lua.State L) {
             unowned string id = L.check_string(1);
             int x = (int) L.check_integer(2);
@@ -516,21 +453,15 @@ namespace Carol.Scripting {
             return 0;
         }
 
-        /** npc_remove(id) -> bool */
         private int npc_remove(Lua.State L) {
             L.push_boolean(world().remove_npc(L.check_string(1)));
             return 1;
         }
 
-        /** npc_exists(id) -> bool */
         private int npc_exists(Lua.State L) {
             L.push_boolean(world().find_npc(L.check_string(1)) != null);
             return 1;
         }
-
-        // ---------------------------------------------------------------- //
-        //  Player
-        // ---------------------------------------------------------------- //
 
         private int player_block(Lua.State L) {
             world().player.blocked = true;
@@ -542,29 +473,21 @@ namespace Carol.Scripting {
             return 0;
         }
 
-        /** hurt(hp) */
         private int hurt(Lua.State L) {
             world().player.health -= (int) L.check_integer(1);
             return 0;
         }
 
-        /** heal(hp) */
         private int heal(Lua.State L) {
             world().player.health += (int) L.check_integer(1);
             return 0;
         }
 
-        /** health() -> hp */
         private int health(Lua.State L) {
             L.push_integer(world().player.health);
             return 1;
         }
 
-        // ---------------------------------------------------------------- //
-        //  Items
-        // ---------------------------------------------------------------- //
-
-        /** give_item(id [, count]) */
         private int give_item(Lua.State L) {
             unowned string id = L.check_string(1);
             int count = (int) L.opt_integer(2, 1);
@@ -578,7 +501,6 @@ namespace Carol.Scripting {
             return 0;
         }
 
-        /** take_item(id [, count]) -> bool */
         private int take_item(Lua.State L) {
             unowned string id = L.check_string(1);
             int count = (int) L.opt_integer(2, 1);
@@ -586,7 +508,6 @@ namespace Carol.Scripting {
             return 1;
         }
 
-        /** has_item(id [, count]) -> bool */
         private int has_item(Lua.State L) {
             unowned string id = L.check_string(1);
             int count = (int) L.opt_integer(2, 1);
@@ -594,17 +515,11 @@ namespace Carol.Scripting {
             return 1;
         }
 
-        /** item_count(id) -> n */
         private int item_count(Lua.State L) {
             L.push_integer(world().state.inventory.count(L.check_string(1)));
             return 1;
         }
 
-        // ---------------------------------------------------------------- //
-        //  World & effects
-        // ---------------------------------------------------------------- //
-
-        /** goto_level(map [, spawn [, fade_color]]) */
         private int goto_level(Lua.State L) {
             unowned string map = L.check_string(1);
             unowned string? spawn = L.opt_string(2, null);
@@ -627,13 +542,11 @@ namespace Carol.Scripting {
             return suspend(L, new LevelWait(map, spawn));
         }
 
-        /** map_name() -> name */
         private int map_name(Lua.State L) {
             L.push_string(world().map != null ? ((!) world().map).name : "");
             return 1;
         }
 
-        /** fade_out([color [, seconds]]) — waits until the screen is covered. */
         private int fade_out(Lua.State L) {
             Color c = color_arg(L, 1, "black");
             float seconds = (float) L.opt_number(2, 0.5);
@@ -641,20 +554,17 @@ namespace Carol.Scripting {
             return suspend(L, new EffectWait());
         }
 
-        /** fade_in([seconds]) — waits until the screen is visible again. */
         private int fade_in(Lua.State L) {
             float seconds = (float) L.opt_number(1, 0.5);
             world().effects.fade_in(seconds);
             return suspend(L, new EffectWait());
         }
 
-        /** flash([color]) — does not wait. */
         private int flash(Lua.State L) {
             world().effects.flash(color_arg(L, 1, "white"));
             return 0;
         }
 
-        /** set_bg(color) / set_bg(nil) — solid screen over the map (for letters, intros). */
         private int set_bg(Lua.State L) {
             if (L.type(1) == Lua.Type.NONE || L.type(1) == Lua.Type.NIL) {
                 world().effects.background = null;
@@ -663,10 +573,6 @@ namespace Carol.Scripting {
             }
             return 0;
         }
-
-        // ---------------------------------------------------------------- //
-        //  State (saved)
-        // ---------------------------------------------------------------- //
 
         private int flag(Lua.State L) {
             L.push_boolean(world().state.flags.contains(L.check_string(1)));

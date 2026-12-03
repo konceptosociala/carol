@@ -1,7 +1,6 @@
 using SDL.Events;
 
 namespace Carol.Screens {
-
     public abstract class Screen {
         public virtual void init() {}
         public virtual void update(float dt) {}

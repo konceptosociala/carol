@@ -4,8 +4,6 @@ using Carol.Utils.Input;
 using Carol.Gameplay;
 
 namespace Carol.Ui {
-
-    /** Inventory overlay: item list on the left, description on the right. */
     public class InventoryView {
         public bool is_open { get; private set; default = false; }
         private int selected = 0;
@@ -56,7 +54,6 @@ namespace Carol.Ui {
             }
             selected = selected.clamp(0, stacks.size - 1);
 
-            // Item list
             float list_w = 240;
             float y = box.y + 64;
             for (int i = 0; i < stacks.size; i++) {
@@ -72,7 +69,6 @@ namespace Carol.Ui {
                 y += 22;
             }
 
-            // Description of the selected item
             float desc_x = box.x + 16 + list_w + 16;
             renderer.set_color(Color(90, 90, 120));
             SDL.Render.render_line(renderer.sdl, desc_x - 8, box.y + 60, desc_x - 8, box.bottom - 16);

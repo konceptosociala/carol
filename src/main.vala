@@ -6,7 +6,6 @@ using Carol.Utils;
 using Carol.Screens;
 
 public class CarolGame : Game {
-
     public CarolGame() {
         #if DEBUG
         base("Carol", 1280, 960, WindowFlags.RESIZABLE);
@@ -17,7 +16,7 @@ public class CarolGame : Game {
 
     protected override void init() {
         #if DEBUG
-        // Test mode skips the menu (see tests/README.md)
+        // CAROL_TEST=<file.lua>: skip the menu and run a test script
         if (Environment.get_variable("CAROL_TEST") != null) {
             set_screen(new GameScreen(this, Environment.get_variable("CAROL_TEST_LOAD") == "1"));
             return;

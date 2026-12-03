@@ -32,10 +32,15 @@ lua_sources = run_command(
     check: true
 ).stdout().strip().split('\n')
 
+lua_c_args = ['-w']
+if host_machine.system() != 'windows'
+    lua_c_args += '-DLUA_USE_POSIX'
+endif
+
 lua_lib = static_library(
     'lua',
     lua_sources,
-    c_args: ['-DLUA_USE_POSIX', '-w'],
+    c_args: lua_c_args,
     include_directories: include_directories('libs/lua'),
 )
 

@@ -3,11 +3,6 @@ using Carol.Utils.Math;
 using Carol.Utils.Input;
 
 namespace Carol.Ui {
-
-    /**
-     * Message window at the bottom of the screen: typewriter text,
-     * optional speaker name, several pages, and an optional choice list.
-     */
     public class DialogBox {
         private const float CHARS_PER_SECOND = 50f;
         private const float TEXT_SCALE = 2f;
@@ -18,7 +13,6 @@ namespace Carol.Ui {
         private const int MAX_LINES = 4;
 
         public bool is_open { get; private set; default = false; }
-        /** 1-based index of the last chosen option, 0 if none. */
         public int choice_result { get; private set; default = 0; }
 
         private string? speaker = null;
@@ -62,14 +56,9 @@ namespace Carol.Ui {
             is_open = true;
         }
 
-        /**
-         * Shows a list of options. Without a prompt, the options appear
-         * under the last shown message (with its speaker).
-         */
         public void show_choice(string? speaker, string? prompt, string[] options) {
             if (prompt != null) {
                 show(speaker, { (!) prompt });
-                // Only the last page carries the options
             } else {
                 this.speaker = last_speaker;
                 pages.clear();
@@ -182,7 +171,6 @@ namespace Carol.Ui {
 
             renderer.panel(box, 235);
 
-            // Typewriter: draw only the revealed characters
             int budget = (int) float.min(revealed, (float) int.MAX);
             float y = box.y + PADDING;
             foreach (string line in lines) {
@@ -205,7 +193,6 @@ namespace Carol.Ui {
                     y += LINE_HEIGHT;
                 }
             } else if (page_complete() && ((int) (time * 2)) % 2 == 0) {
-                // Blinking "continue" marker
                 renderer.text(box.right - PADDING - 16, box.bottom - PADDING - 12, "v", TEXT_SCALE, Color(255, 220, 120));
             }
         }

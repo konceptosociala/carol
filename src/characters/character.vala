@@ -5,7 +5,6 @@ using Carol.Utils.Assets;
 using Carol.Maps;
 
 namespace Carol.Characters {
-
     public enum Direction {
         UP,
         LEFT,
@@ -58,10 +57,6 @@ namespace Carol.Characters {
         STANDING
     }
 
-    /**
-     * Base for the player and NPCs: an LPC-style 64x64 sprite sheet,
-     * a hitbox at the feet, facing, falling, and path following.
-     */
     public class Character : Object {
         public const int SPRITE_SIZE = 64;
         public const float HITBOX_OFFSET_X = 18f;
@@ -72,12 +67,10 @@ namespace Carol.Characters {
 
         private static Gee.HashMap<string, Texture>? sheet_cache = null;
 
-        /** Name used by scripts (`player` or the NPC's map name). */
         public string id { get; protected set; }
         public string display_name { get; set; }
         public string sprite_path { get; private set; }
 
-        /** Top-left corner of the sprite, in world pixels. */
         public Vector2 position = Vector2(0, 0);
         public Direction facing = Direction.DOWN;
         public LayStatus lay_status { get; protected set; default = LayStatus.STANDING; }
@@ -126,10 +119,6 @@ namespace Carol.Characters {
             return cache[sprite_path];
         }
 
-        // ---------------------------------------------------------------- //
-        //  Geometry
-        // ---------------------------------------------------------------- //
-
         public Rect hitbox {
             get {
                 return Rect(
@@ -141,7 +130,6 @@ namespace Carol.Characters {
             }
         }
 
-        /** Center of the hitbox: the point that "stands" on a tile. */
         public Vector2 feet {
             get { return hitbox.center(); }
         }
@@ -160,10 +148,6 @@ namespace Carol.Characters {
         public void face_towards(Vector2 target) {
             facing = Direction.from_vector(target.sub(feet), facing);
         }
-
-        // ---------------------------------------------------------------- //
-        //  Actions
-        // ---------------------------------------------------------------- //
 
         public void follow(MapPath new_path) {
             if (lay_status != LayStatus.STANDING) {
@@ -193,21 +177,15 @@ namespace Carol.Characters {
             }
         }
 
-        /** Instantly finishes the fall: used when restoring a save. */
         public void set_fallen() {
             stop();
             lay_status = LayStatus.FALLEN;
         }
 
-        // ---------------------------------------------------------------- //
-        //  Update & render
-        // ---------------------------------------------------------------- //
-
         public virtual void update(float dt, Map map) {
             update_path(dt, map);
         }
 
-        /** Moves along the current path. Paths ignore other characters on purpose. */
         protected void update_path(float dt, Map map) {
             if (path == null) {
                 return;

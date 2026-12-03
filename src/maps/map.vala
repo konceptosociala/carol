@@ -4,12 +4,10 @@ using Carol.Utils.Assets;
 using Carol.Utils.Math;
 
 namespace Carol.Maps {
-
     public const string BACKGROUND_LAYER = "Background";
     public const string COLLISION_LAYER = "Collision";
     public const string UPPER_LAYER = "Upper";
 
-    /** Tiled map loaded from `assets/tmx/<name>.tmx`. Coordinates are raw world pixels. */
     public class Map {
         private static unowned Renderer? static_renderer;
 
@@ -78,10 +76,6 @@ namespace Carol.Maps {
             objects = load_objects();
         }
 
-        // ---------------------------------------------------------------- //
-        //  Collision & coordinates
-        // ---------------------------------------------------------------- //
-
         private void build_collision() {
             solid = new bool[width * height];
 
@@ -102,7 +96,6 @@ namespace Carol.Maps {
             return c.x >= 0 && c.y >= 0 && c.x < width && c.y < height;
         }
 
-        /** Out-of-bounds tiles count as solid, so characters cannot leave the map. */
         public bool is_solid_tile(MapCoord c) {
             if (!in_bounds(c)) {
                 return true;
@@ -141,10 +134,6 @@ namespace Carol.Maps {
             );
         }
 
-        // ---------------------------------------------------------------- //
-        //  Pathfinding (A*, 4 directions)
-        // ---------------------------------------------------------------- //
-
         private class Node {
             public int index;
             public float f;
@@ -155,7 +144,6 @@ namespace Carol.Maps {
             }
         }
 
-        /** Finds a path between two tiles. Returns null if the target is unreachable. */
         public MapPath? find_path(MapCoord start, MapCoord destination) {
             if (!in_bounds(start) || is_solid_tile(destination)) {
                 return null;
@@ -197,7 +185,6 @@ namespace Carol.Maps {
                 var coord = MapCoord(ci % width, ci / width);
                 foreach (var dir in directions) {
                     var next = MapCoord(coord.x + dir.x, coord.y + dir.y);
-                    // The start tile may be "solid" if a character stands on its edge
                     if (is_solid_tile(next)) {
                         continue;
                     }
@@ -237,10 +224,6 @@ namespace Carol.Maps {
             }
             return new MapPath(coords);
         }
-
-        // ---------------------------------------------------------------- //
-        //  Objects
-        // ---------------------------------------------------------------- //
 
         private Gee.ArrayList<MapObject> load_objects() {
             var result = new Gee.ArrayList<MapObject>();
@@ -357,10 +340,6 @@ namespace Carol.Maps {
             return list;
         }
 
-        // ---------------------------------------------------------------- //
-        //  Rendering (inside Camera.begin/end)
-        // ---------------------------------------------------------------- //
-
         public bool has_layer(string layer_name) {
             return tmx.find_layer_by_name(layer_name) != null;
         }
@@ -375,7 +354,6 @@ namespace Carol.Maps {
                 return;
             }
 
-            // Only visit tiles inside the camera view
             int x0 = int.max(0, (int) (camera.position.x / tile_width));
             int y0 = int.max(0, (int) (camera.position.y / tile_height));
             int x1 = int.min(width - 1, (int) ((camera.position.x + camera.view_width) / tile_width));
@@ -425,7 +403,6 @@ namespace Carol.Maps {
             }
         }
 
-        /** Debug overlay: collision tiles and map objects. */
         public void render_debug(Renderer renderer, Camera camera) {
             for (int y = 0; y < height; y++) {
                 for (int x = 0; x < width; x++) {
@@ -465,10 +442,10 @@ namespace Carol.Maps {
 
         public static MapCoord[] directions() {
             return {
-                MapCoord(1, 0),  // Right
-                MapCoord(0, 1),  // Down
-                MapCoord(-1, 0), // Left
-                MapCoord(0, -1)  // Up
+                MapCoord(1, 0),
+                MapCoord(0, 1),
+                MapCoord(-1, 0),
+                MapCoord(0, -1)
             };
         }
     }
@@ -507,19 +484,14 @@ namespace Carol.Maps {
         }
     }
 
-    /** An object from a Tiled object layer. */
     public class MapObject {
         public ObjectKind kind;
         public string name;
-        /** World-pixel rectangle; width/height are 0 for point objects. */
         public Rect rect;
-        /** Script to run (without `.lua`); defaults to the object's name. */
         public string? script;
-        /** NPC sprite sheet, relative to assets/. */
         public string? sprite;
         public string? facing;
         public string? display_name;
-        /** Triggers: fire only once per save. */
         public bool once;
 
         public MapObject(ObjectKind kind, string name, Rect rect) {

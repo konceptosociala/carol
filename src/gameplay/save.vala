@@ -3,16 +3,10 @@ using Carol.Characters;
 using Carol.Maps;
 
 namespace Carol.Gameplay {
-
     public errordomain SaveError {
         INVALID
     }
 
-    /**
-     * The single save slot: `$XDG_DATA_HOME/carol/save.ini` (GLib.KeyFile).
-     * Saving is only possible while no script is running, so no coroutine
-     * state has to be stored.
-     */
     namespace SaveGame {
         private const int VERSION = 1;
 
@@ -24,7 +18,6 @@ namespace Carol.Gameplay {
             return FileUtils.test(path(), FileTest.EXISTS);
         }
 
-        /** Short description for menus, e.g. "yellow_town_01, 2026-12-03 21:40". */
         public string? describe() {
             try {
                 var kf = new KeyFile();
@@ -66,7 +59,6 @@ namespace Carol.Gameplay {
                 kf.set_double("vars", e.key, (!) e.value);
             }
 
-            // NPCs of the current map, including ones spawned or moved by scripts
             string[] npc_ids = {};
             foreach (var npc in world.npcs) {
                 npc_ids += npc.id;
@@ -85,7 +77,6 @@ namespace Carol.Gameplay {
             Debug.info("Game saved to " + path());
         }
 
-        /** Restores the save into a freshly created world. */
         public void load(World world) throws Error {
             var kf = new KeyFile();
             kf.load_from_file(path(), KeyFileFlags.NONE);
@@ -99,7 +90,6 @@ namespace Carol.Gameplay {
             world.dialog.close();
             world.effects.reset();
 
-            // Story state
             var state = world.state;
             state.inventory.clear();
             foreach (string entry in kf.get_string_list("state", "items")) {
@@ -122,10 +112,8 @@ namespace Carol.Gameplay {
                 }
             }
 
-            // Map, without its on-load script
             world.load_map(kf.get_string("player", "map"), null, false);
 
-            // NPCs as they were when saving
             world.npcs.clear();
             foreach (string id in kf.get_string_list("map", "npcs")) {
                 string group = "npc:" + id;
@@ -141,7 +129,6 @@ namespace Carol.Gameplay {
                 }
             }
 
-            // Player
             var player = world.player;
             player.set_feet(Utils.Math.Vector2((float) kf.get_double("player", "x"), (float) kf.get_double("player", "y")));
             player.facing = Direction.from_string(kf.get_string("player", "facing")) ?? Direction.DOWN;

@@ -9,7 +9,6 @@ using Carol.Gameplay;
 using Carol.Ui;
 
 namespace Carol.Screens {
-
     public class MainMenuScreen : Screen {
         private const int NEW_GAME = 0;
         private const int CONTINUE = 1;
@@ -80,7 +79,7 @@ namespace Carol.Screens {
             }
 
             #if DEBUG
-            // CAROL_MENU_SHOT=<file.png>: screenshot of the menu, then quit (layout checks)
+            // CAROL_MENU_SHOT=<file.png>: screenshot the menu and quit
             string? shot_path = Environment.get_variable("CAROL_MENU_SHOT");
             if (shot_path != null) {
                 SDL.Surface.Surface? shot = SDL.Render.render_read_pixels(renderer.sdl, null);

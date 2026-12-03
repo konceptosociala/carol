@@ -2,7 +2,6 @@ using Carol.Utils;
 using Carol.Utils.Assets;
 
 namespace Carol.Gameplay {
-
     public class Item {
         public string id;
         public string name;
@@ -15,10 +14,6 @@ namespace Carol.Gameplay {
         }
     }
 
-    /**
-     * Item definitions from `assets/items/<id>`:
-     * the first line is the name, the rest is the description.
-     */
     public class ItemRegistry {
         private static Gee.HashMap<string, Item>? items = null;
 
@@ -66,7 +61,6 @@ namespace Carol.Gameplay {
         }
     }
 
-    /** Ordered (by pickup time) list of item stacks. */
     public class Inventory {
         public Gee.ArrayList<ItemStack> stacks { get; private set; default = new Gee.ArrayList<ItemStack>(); }
 
@@ -86,7 +80,6 @@ namespace Carol.Gameplay {
             return true;
         }
 
-        /** Removes `count` items. Returns false (and removes nothing) if there are not enough. */
         public bool remove(string id, int count = 1) {
             var stack = find(id);
             if (stack == null || ((!) stack).count < count) {
@@ -119,12 +112,10 @@ namespace Carol.Gameplay {
         }
     }
 
-    /** Everything about the story progress that gets saved. */
     public class GameState {
         public Inventory inventory = new Inventory();
         public Gee.HashSet<string> flags = new Gee.HashSet<string>();
         public Gee.HashMap<string, double?> vars = new Gee.HashMap<string, double?>();
-        /** One-shot triggers already fired, as `map/trigger`. */
         public Gee.HashSet<string> used_triggers = new Gee.HashSet<string>();
 
         public double get_var(string name) {

@@ -5,7 +5,6 @@ using Carol.Utils.Render;
 using Carol.Utils.Math;
 
 namespace Carol.Utils.Assets {
-
     public enum TextureFilter {
         NEAREST,
         LINEAR;
@@ -171,6 +170,4 @@ namespace Carol.Utils.Assets {
 
         return Path.build_filename((!) base_path, "../assets", relative_path);
     }
-
-
 }

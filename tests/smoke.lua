@@ -1,5 +1,5 @@
 -- Smoke test: plays through the demo content of a new game.
--- Run: tests/run.sh smoke   (see tests/README.md)
+-- Run: tests/run.sh smoke
 
 local SHOTS = TEST_OUT
 

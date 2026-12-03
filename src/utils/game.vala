@@ -7,7 +7,6 @@ using Carol.Screens;
 using Carol.Utils.Render;
 
 namespace Carol.Utils {
-
     public class Game : Object {
         public Window window { get; construct; }
         public Renderer renderer { get; construct; }
@@ -40,7 +39,6 @@ namespace Carol.Utils {
                 renderer: new Renderer((!) r)
             );
 
-            // Fixed logical resolution, letterboxed to the window
             SDL.Render.set_render_logical_presentation(
                 renderer.sdl,
                 VIEW_WIDTH,
@@ -62,7 +60,6 @@ namespace Carol.Utils {
         protected virtual void render(float dt) {}
         protected virtual void shutdown() {}
 
-        /** Switches screens at the start of the next frame. */
         public void set_screen(Screen screen) {
             screen_manager.request(screen);
         }
@@ -82,7 +79,6 @@ namespace Carol.Utils {
                     if (e.type == EventType.QUIT)
                         running = false;
 
-                    // Mouse positions in logical (view) pixels
                     SDL.Render.convert_event_to_render_coordinates(renderer.sdl, ref e);
 
                     on_event(e);

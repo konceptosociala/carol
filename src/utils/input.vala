@@ -2,7 +2,6 @@ using SDL.Events;
 using SDL.Keyboard;
 
 namespace Carol.Utils.Input {
-
     public enum Action {
         NONE,
         UP,
@@ -15,7 +14,6 @@ namespace Carol.Utils.Input {
         DEBUG;
     }
 
-    /** Maps a key press event to a game action (ignores key releases). */
     public Action action_of(Event e) {
         if (e.type != EventType.KEY_DOWN) {
             return Action.NONE;

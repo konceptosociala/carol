@@ -1,12 +1,9 @@
 using Carol.Utils.Math;
 
 namespace Carol.Utils.Render {
-
-    /** Logical resolution of the game. The window is letterboxed to it. */
     public const int VIEW_WIDTH = 640;
     public const int VIEW_HEIGHT = 480;
 
-    /** Size of one glyph of SDL's built-in debug font, in pixels, at scale 1. */
     public const int GLYPH = 8;
 
     public class Renderer {
@@ -35,7 +32,6 @@ namespace Carol.Utils.Render {
             SDL.Render.set_render_scale(sdl, scale, scale);
         }
 
-        /** Draws text with SDL's debug font. Coordinates are in unscaled view pixels. */
         public void text(float x, float y, string str, float scale = 2.0f, Color color = Color(255, 255, 255)) {
             set_scale(scale);
             set_color(color);
@@ -43,7 +39,6 @@ namespace Carol.Utils.Render {
             set_scale(1.0f);
         }
 
-        /** Draws text with a 1px dark shadow, for readability over the map. */
         public void text_shadow(float x, float y, string str, float scale = 2.0f, Color color = Color(255, 255, 255)) {
             text(x + scale, y + scale, str, scale, Color(0, 0, 0, color.a));
             text(x, y, str, scale, color);
@@ -53,7 +48,6 @@ namespace Carol.Utils.Render {
             return str.char_count() * GLYPH * scale;
         }
 
-        /** Draws a panel: translucent dark fill with a light border. */
         public void panel(Rect r, uint8 alpha = 220) {
             fill_rect(r, Color(16, 16, 32, alpha));
             draw_rect(r, Color(230, 230, 230));
@@ -61,7 +55,6 @@ namespace Carol.Utils.Render {
         }
     }
 
-    /** Greedy word wrap for fixed-width text. Honours explicit newlines. */
     public string[] wrap_text(string text, int max_chars) {
         var lines = new Gee.ArrayList<string>();
 
@@ -79,7 +72,6 @@ namespace Carol.Utils.Render {
                     line.truncate(0);
                 }
 
-                // Hard-split words that are longer than a whole line
                 string rest = word;
                 while (rest.char_count() > max_chars) {
                     lines.add(rest.substring(0, rest.index_of_nth_char(max_chars)));

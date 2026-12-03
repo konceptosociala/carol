@@ -3,10 +3,7 @@ using Carol.Utils.Math;
 using Carol.Utils.Input;
 
 namespace Carol.Ui {
-
-    /** Full-screen fades/flashes and the solid background set by scripts. */
     public class Effects {
-        /** Solid color drawn over the map (set_bg), or null. */
         public Color? background = null;
 
         private Color fade_color = Color(0, 0, 0);
@@ -35,7 +32,6 @@ namespace Carol.Ui {
             speed = 1 / float.max(seconds, 0.01f);
         }
 
-        /** Removes any fade instantly (e.g. when loading a save). */
         public void reset() {
             alpha = 0;
             target = 0;
@@ -62,7 +58,6 @@ namespace Carol.Ui {
         }
     }
 
-    /** Short notifications at the top of the screen ("Got: Key"). */
     public class Toast {
         private const float DURATION = 2.2f;
 
@@ -103,7 +98,6 @@ namespace Carol.Ui {
         }
     }
 
-    /** A vertical list of options navigated with up/down and confirm. */
     public class MenuList {
         public string[] labels;
         public bool[] enabled;
@@ -118,7 +112,6 @@ namespace Carol.Ui {
             }
         }
 
-        /** Returns the confirmed index, or -1. */
         public int handle(Action action) {
             switch (action) {
                 case Action.UP:

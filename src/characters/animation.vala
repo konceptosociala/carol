@@ -3,7 +3,6 @@ using Carol.Utils.Render;
 using Carol.Utils.Math;
 
 namespace Carol.Characters {
-
     public enum AnimationId {
         WALK_UP,
         WALK_LEFT,
@@ -29,7 +28,6 @@ namespace Carol.Characters {
                 default:
                     assert_not_reached();
             }
-
         }
 
         public static AnimationId walk(Direction d) {

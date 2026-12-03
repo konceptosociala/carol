@@ -5,8 +5,6 @@ using Carol.Utils.Assets;
 using Carol.Maps;
 
 namespace Carol.Characters {
-
-    /** Returns true if a character's hitbox at `r` would overlap another character. */
     public delegate bool OverlapCheck(Rect r);
 
     public class Player : Character {
@@ -25,7 +23,6 @@ namespace Carol.Characters {
         }
         public bool is_dead { get { return health <= 0; } }
 
-        /** Set by scripts with player_block()/player_unblock(). */
         public bool blocked { get; set; default = false; }
 
         public Player(Renderer renderer) throws AssetError {
@@ -33,10 +30,6 @@ namespace Carol.Characters {
             display_name = "Carol";
         }
 
-        /**
-         * Keyboard-driven movement. `input_enabled` is false while a cutscene,
-         * dialog or menu owns the input; scripted paths still work then.
-         */
         public void update_player(float dt, Map map, bool input_enabled, OverlapCheck overlaps) {
             if (is_following) {
                 update_path(dt, map);
@@ -82,7 +75,6 @@ namespace Carol.Characters {
             is_walking = moved;
         }
 
-        /** The point in front of the player used to interact with things. */
         public Vector2 interaction_point() {
             return feet.add(facing.vector().scalar(20));
         }

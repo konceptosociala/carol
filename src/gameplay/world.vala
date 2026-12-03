@@ -8,10 +8,8 @@ using Carol.Scripting;
 using Carol.Ui;
 
 namespace Carol.Gameplay {
-
     public const string START_MAP = "yellow_town_01";
 
-    /** The running game: current map, characters, story state, scripts and in-game UI. */
     public class World : Object {
         public Renderer renderer { get; private set; }
         public Camera camera { get; private set; default = new Camera(); }
@@ -26,12 +24,10 @@ namespace Carol.Gameplay {
         public ScriptRunner scripts { get; private set; }
 
         public bool debug_draw = false;
-        /** Debug test mode: requests from tests/*.lua handled by GameScreen. */
         public bool quit_requested = false;
         public string? screenshot_path = null;
         public MapPath? debug_path = null;
 
-        /** Triggers the player currently stands in (they fire on entering). */
         private Gee.HashSet<string> triggers_inside = new Gee.HashSet<string>();
 
         public World(Renderer renderer) throws AssetError {
@@ -44,20 +40,10 @@ namespace Carol.Gameplay {
             return FileUtils.test(get_asset_path("tmx/" + name + ".tmx"), FileTest.EXISTS);
         }
 
-        /** True while a cutscene or dialog owns the input. */
         public bool input_locked {
             get { return scripts.is_blocking || dialog.is_open; }
         }
 
-        // ---------------------------------------------------------------- //
-        //  Maps
-        // ---------------------------------------------------------------- //
-
-        /**
-         * Loads a map, spawns its NPCs and places the player at `spawn`
-         * (or the `default`/first spawn point). Runs `scripts/on_load/<map>.lua`
-         * unless `run_on_load` is false (loading a save).
-         */
         public void load_map(string name, string? spawn = null, bool run_on_load = true) throws AssetError {
             var new_map = new Map(renderer, name);
             map = new_map;
@@ -117,7 +103,6 @@ namespace Carol.Gameplay {
             }
         }
 
-        /** Marks triggers under the player as already entered, so they don't fire on spawn. */
         public void reset_triggers_inside() {
             triggers_inside.clear();
             if (map == null) {
@@ -129,10 +114,6 @@ namespace Carol.Gameplay {
                 }
             }
         }
-
-        // ---------------------------------------------------------------- //
-        //  Characters
-        // ---------------------------------------------------------------- //
 
         public Character? find_character(string id) {
             if (id == "player") {
@@ -165,7 +146,6 @@ namespace Carol.Gameplay {
             return true;
         }
 
-        /** The name shown in dialogs for a character id (or the id itself). */
         public string display_name(string id) {
             Character? c = find_character(id);
             return c != null ? ((!) c).display_name : id;
@@ -187,10 +167,6 @@ namespace Carol.Gameplay {
             return false;
         }
 
-        // ---------------------------------------------------------------- //
-        //  Update
-        // ---------------------------------------------------------------- //
-
         public void update(float dt) {
             if (map == null) {
                 return;
@@ -202,7 +178,6 @@ namespace Carol.Gameplay {
             toast.update(dt);
             scripts.update(dt);
 
-            // A script may have changed the map
             m = (!) map;
 
             player.update_player(dt, m, !input_locked, overlaps_npc);
@@ -239,11 +214,10 @@ namespace Carol.Gameplay {
                 }
 
                 scripts.run(t.script_name());
-                return; // One trigger per frame
+                return;
             }
         }
 
-        /** Confirm key: talk to the NPC or use the object in front of the player. */
         public void interact() {
             if (map == null || input_locked || player.blocked || player.lay_status != LayStatus.STANDING) {
                 return;
@@ -270,10 +244,6 @@ namespace Carol.Gameplay {
             }
         }
 
-        // ---------------------------------------------------------------- //
-        //  Render
-        // ---------------------------------------------------------------- //
-
         public void render(float dt) {
             if (map == null) {
                 return;
@@ -285,7 +255,6 @@ namespace Carol.Gameplay {
             m.render_layer(renderer, camera, BACKGROUND_LAYER);
             m.render_layer(renderer, camera, COLLISION_LAYER);
 
-            // Characters sorted by feet so the lower one is drawn in front
             var characters = new Gee.ArrayList<Character>();
             characters.add(player);
             characters.add_all(npcs);

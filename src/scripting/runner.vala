@@ -3,25 +3,16 @@ using Carol.Utils.Assets;
 using Carol.Gameplay;
 
 namespace Carol.Scripting {
-
-    /**
-     * Something a suspended script waits for. A long-running API call
-     * (say, move, wait...) stores a Wait in its task and yields; the
-     * runner resumes the task once `is_done` returns true.
-     */
     public abstract class Wait {
         public virtual void tick(float dt) {}
         public abstract bool is_done(World world);
-        /** Pushes the values the yielding API function returns to Lua. */
         public virtual int push_results(Lua.State L, World world) { return 0; }
     }
 
-    /** A running script: one Lua coroutine. */
     public class Task {
         public unowned Lua.State thread;
         public int thread_ref;
         public string name;
-        /** Blocking tasks lock player input (cutscenes). See `background()`. */
         public bool blocking = true;
         public bool finished = false;
         public Wait? wait = null;
@@ -33,13 +24,7 @@ namespace Carol.Scripting {
         }
     }
 
-    /**
-     * Runs Lua scripts as coroutines, one per task, all sharing one Lua state.
-     * Scripts live in assets/scripts; files in assets/scripts/lib are loaded
-     * once at startup and can define shared helper functions.
-     */
     public class ScriptRunner {
-        /** The runner API callbacks talk to. */
         internal static unowned ScriptRunner? active = null;
 
         internal unowned World world;
@@ -111,7 +96,7 @@ namespace Carol.Scripting {
                     }
                 }
             } catch (FileError e) {
-                return; // No library folder: that's fine
+                return;
             }
 
             files.sort();
@@ -124,12 +109,10 @@ namespace Carol.Scripting {
             }
         }
 
-        /** Starts `assets/scripts/<name>.lua`. Returns null if it does not exist or does not compile. */
         public Task? run(string name) {
             return run_file(script_path(name), name);
         }
 
-        /** Starts a script from any path (used by the debug test mode). */
         public Task? run_file(string path, string name) {
             if (!FileUtils.test(path, FileTest.EXISTS)) {
                 Debug.warn("Script not found: " + path);
@@ -151,7 +134,6 @@ namespace Carol.Scripting {
             return task;
         }
 
-        /** Starts the function at `index` on `from`'s stack as a new task (for `parallel`). */
         internal Task spawn_function(Lua.State from, int index, string name, bool blocking) {
             unowned Lua.State thread = L.new_thread();
             int thread_ref = L.ref(Lua.REGISTRYINDEX);
@@ -174,7 +156,6 @@ namespace Carol.Scripting {
             return null;
         }
 
-        /** Stops every running script (used when loading a save). */
         public void stop_all() {
             foreach (var t in tasks) {
                 finish(t);
@@ -250,7 +231,6 @@ namespace Carol.Scripting {
         }
     }
 
-    /** Waits until all child tasks (parallel branches) have finished. */
     public class TasksWait : Wait {
         private Task[] children;
 

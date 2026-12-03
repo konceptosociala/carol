@@ -3,14 +3,7 @@ using Carol.Utils;
 using Carol.Gameplay;
 
 namespace Carol.Scripting {
-
-    /**
-     * Extra functions for automated test scripts (debug builds only).
-     * Run with: CAROL_TEST=tests/smoke.lua ./build/carol
-     * See tests/README.md.
-     */
     namespace TestApi {
-
         public void register(Lua.State L) {
             L.push_cfunction(press); L.set_global("press");
             L.push_cfunction(screenshot); L.set_global("screenshot");
@@ -19,7 +12,7 @@ namespace Carol.Scripting {
             L.push_cfunction(dialog_open); L.set_global("dialog_open");
             L.push_cfunction(input_locked); L.set_global("input_locked");
 
-            // Where tests put screenshots (CAROL_TEST_OUT, set by tests/run.sh)
+            // Screenshot folder, set by tests/run.sh
             L.push_string(Environment.get_variable("CAROL_TEST_OUT") ?? "build/test-out/");
             L.set_global("TEST_OUT");
         }
@@ -28,7 +21,6 @@ namespace Carol.Scripting {
             return ((!) ScriptRunner.active).world;
         }
 
-        /** press(action) — simulates a key press: confirm, cancel, up, down, left, right, inventory. */
         private int press(Lua.State L) {
             SDL.Keyboard.Scancode code;
             switch (L.check_string(1)) {
@@ -54,13 +46,11 @@ namespace Carol.Scripting {
             return 0;
         }
 
-        /** screenshot(path) — saves a PNG of the next frame. */
         private int screenshot(Lua.State L) {
             world().screenshot_path = L.check_string(1);
             return 0;
         }
 
-        /** save_game() — writes the save slot, even while scripts run. */
         private int save_game(Lua.State L) {
             try {
                 SaveGame.save(world());

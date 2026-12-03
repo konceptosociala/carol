@@ -1,5 +1,4 @@
 namespace Carol.Utils.Math {
-
     public struct Vector2 {
         public float x;
         public float y;
@@ -49,7 +48,6 @@ namespace Carol.Utils.Math {
         }
     }
 
-    /** Axis-aligned rectangle, y grows downwards (SDL convention). */
     public struct Rect {
         public float x;
         public float y;

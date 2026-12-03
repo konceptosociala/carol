@@ -11,7 +11,6 @@ using Carol.Maps;
 using Carol.Ui;
 
 namespace Carol.Screens {
-
     public class GameScreen : Screen {
         private const int PAUSE_RESUME = 0;
         private const int PAUSE_SAVE = 1;
@@ -53,7 +52,6 @@ namespace Carol.Screens {
         }
 
         #if DEBUG
-        /** Test mode: CAROL_TEST=<path to .lua> runs a non-blocking test script. */
         private void start_test(World w) {
             string? test = Environment.get_variable("CAROL_TEST");
             if (test == null) {
@@ -92,7 +90,7 @@ namespace Carol.Screens {
                     w.scripts.update(dt);
                 }
                 #endif
-                return; // The world is frozen behind menus
+                return;
             }
 
             w.update(dt);
@@ -157,10 +155,6 @@ namespace Carol.Screens {
             return w.player.is_dead && w.player.lay_status == LayStatus.FALLEN && !w.scripts.is_blocking;
         }
 
-        // ---------------------------------------------------------------- //
-        //  Pause menu
-        // ---------------------------------------------------------------- //
-
         private void open_pause(World w) {
             var menu = new MenuList({ "Resume", "Save game", "Load game", "Main menu" });
             menu.scale = 2.5f;
@@ -207,12 +201,7 @@ namespace Carol.Screens {
             }
         }
 
-        // ---------------------------------------------------------------- //
-        //  Debug tools (debug builds only)
-        // ---------------------------------------------------------------- //
-
         #if DEBUG
-        /** F1: overlay. Left click: show path to tile. Right click: walk there. */
         private bool handle_debug(World w, Event e, Action action) {
             if (action == Action.DEBUG) {
                 w.debug_draw = !w.debug_draw;
@@ -239,10 +228,6 @@ namespace Carol.Screens {
         }
         #endif
 
-        // ---------------------------------------------------------------- //
-        //  Render
-        // ---------------------------------------------------------------- //
-
         public override void render(float dt) {
             if (world == null) {
                 string msg = "Failed to start the game (see log)";
@@ -251,7 +236,6 @@ namespace Carol.Screens {
             }
             var w = (!) world;
 
-            // Freeze animations behind menus
             bool frozen = pause != null || inventory_view.is_open;
             w.render(frozen ? 0 : dt);
 
@@ -272,7 +256,6 @@ namespace Carol.Screens {
                 ((!) pause).render(renderer, VIEW_WIDTH / 2, 200);
             }
 
-            // Notifications stay on top of menus
             w.toast.render(renderer);
 
             if (w.screenshot_path != null) {
