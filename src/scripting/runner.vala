@@ -33,8 +33,7 @@ namespace Carol.Scripting {
 
         public bool is_running { get { return tasks.size > 0; } }
 
-        // Last print() and last script error, shown on screen in debug builds
-        public string? last_print = null;
+        // Last script error, shown on screen in debug builds
         public string? last_error = null;
 
         public bool is_blocking {

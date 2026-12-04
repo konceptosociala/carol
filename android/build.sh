@@ -21,7 +21,10 @@ rm -rf "$BUILD_ROOT/jniLibs"
 for abi in $ABIS; do
     abi_setup "$abi"
     game="$BUILD_ROOT/game/$abi-$BUILD_TYPE"
-    if [ ! -f "$game/build.ninja" ]; then
+    # Reconfigure every time: meson.build collects the source files at setup
+    if [ -f "$game/build.ninja" ]; then
+        meson setup --reconfigure "$game" .. >/dev/null
+    else
         meson setup "$game" .. --cross-file "$BUILD_ROOT/work/$abi/cross.ini" --buildtype "$BUILD_TYPE"
     fi
     meson compile -C "$game"

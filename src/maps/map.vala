@@ -25,6 +25,7 @@ namespace Carol.Maps {
         private Tmx.Map? tmx_holder;
         private unowned Tmx.Map tmx { get { return (!) tmx_holder; } }
         private bool[] solid;
+        private string source_text;
 
         // Folder that relative image paths of the tileset being parsed are resolved against
         private static string image_dir = "";
@@ -97,6 +98,7 @@ namespace Carol.Maps {
             if (maybe_map == null) {
                 throw AssetError.invalid_tmx_map(path);
             }
+            source_text = (!) text;
             tmx_holder = (owned) maybe_map;
             resources = (owned) rc;
 
@@ -420,41 +422,203 @@ namespace Carol.Maps {
                         continue;
                     }
 
-                    var tile = tmx.tiles[gid];
-                    unowned Tmx.TileSet tile_set = (!) tile->tileset;
-                    SDL.Render.Texture* texture;
-                    if (tile->image != null) {
-                        texture = ((!) tile->image).resource_image;
-                    } else {
-                        texture = ((!) tile_set.image).resource_image;
-                    }
+                    unowned Tmx.TileSet tile_set = (!) tmx.tiles[gid]->tileset;
+                    var dst = Rect(
+                        x * tile_width - camera.position.x,
+                        // Tiles taller than the grid are anchored at the bottom
+                        (y + 1) * tile_height - (float) tile_set.tile_height - camera.position.y,
+                        tile_set.tile_width,
+                        tile_set.tile_height
+                    );
+                    SDL.Render.Texture* texture = tile_texture(gid);
                     if (texture == null) {
                         continue;
                     }
 
-                    var src = SDL.Rect.FRect() {
-                        x = tile->ul_x,
-                        y = tile->ul_y,
-                        w = tile_set.tile_width,
-                        h = tile_set.tile_height
-                    };
-                    var dst = SDL.Rect.FRect() {
-                        x = x * tile_width - camera.position.x,
-                        // Tiles taller than the grid are anchored at the bottom
-                        y = (y + 1) * tile_height - (float) tile_set.tile_height - camera.position.y,
-                        w = tile_set.tile_width,
-                        h = tile_set.tile_height
-                    };
-
                     if (l.opacity < 1.0) {
                         SDL.Render.set_texture_alpha_mod(texture, (uint8) (l.opacity * 255));
                     }
-                    SDL.Render.render_texture(renderer.sdl, texture, src, dst);
+                    draw_tile(renderer, gid, dst);
                     if (l.opacity < 1.0) {
                         SDL.Render.set_texture_alpha_mod(texture, 255);
                     }
                 }
             }
+        }
+
+        private SDL.Render.Texture* tile_texture(uint gid) {
+            var tile = tmx.tiles[gid];
+            if (tile->image != null) {
+                return ((!) tile->image).resource_image;
+            }
+            unowned Tmx.TileSet tile_set = (!) tile->tileset;
+            return ((!) tile_set.image).resource_image;
+        }
+
+        public bool is_valid_gid(uint gid) {
+            return gid > 0 && gid < tmx.tilecount && tmx.tiles[gid] != null;
+        }
+
+        public uint gid_limit { get { return tmx.tilecount; } }
+
+        // Draws one tile of the tilesets into `dst` (view coordinates).
+        public void draw_tile(Renderer renderer, uint gid, Rect dst) {
+            if (!is_valid_gid(gid)) {
+                return;
+            }
+            var tile = tmx.tiles[gid];
+            unowned Tmx.TileSet tile_set = (!) tile->tileset;
+            SDL.Render.Texture* texture = tile_texture(gid);
+            if (texture == null) {
+                return;
+            }
+            var src = SDL.Rect.FRect() {
+                x = tile->ul_x,
+                y = tile->ul_y,
+                w = tile_set.tile_width,
+                h = tile_set.tile_height
+            };
+            SDL.Render.render_texture(renderer.sdl, texture, src, dst.to_sdl());
+        }
+
+        public string[] tile_layer_names() {
+            string[] names = {};
+            unowned Tmx.Layer? layer = tmx.ly_head;
+            while (layer != null) {
+                if (((!) layer).type == Tmx.LayerType.LAYER && ((!) layer).name != null) {
+                    names += (!) ((!) layer).name;
+                }
+                layer = ((!) layer).next;
+            }
+            return names;
+        }
+
+        public uint get_gid(string layer_name, MapCoord c) {
+            unowned Tmx.Layer? layer = tmx.find_layer_by_name(layer_name);
+            if (layer == null || ((!) layer).type != Tmx.LayerType.LAYER || !in_bounds(c)) {
+                return 0;
+            }
+            return ((!) layer).content_gids[c.y * width + c.x] & Tmx.FLIP_BITS_REMOVAL;
+        }
+
+        public void set_gid(string layer_name, MapCoord c, uint gid) {
+            unowned Tmx.Layer? layer = tmx.find_layer_by_name(layer_name);
+            if (layer == null || ((!) layer).type != Tmx.LayerType.LAYER || !in_bounds(c)) {
+                return;
+            }
+            ((!) layer).content_gids[c.y * width + c.x] = gid;
+        }
+
+        // The map as a Tiled file: tilesets are kept as in the source,
+        // tile layers and objects come from the current state.
+        public string to_tmx() {
+            var sb = new StringBuilder();
+            int next_object_id = 1;
+            sb.append("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n");
+            int max_layer_id = 0;
+            unowned Tmx.Layer? layer = tmx.ly_head;
+            while (layer != null) {
+                max_layer_id = int.max(max_layer_id, ((!) layer).id);
+                layer = ((!) layer).next;
+            }
+            sb.append("<map version=\"1.10\" orientation=\"orthogonal\" renderorder=\"right-down\" width=\"%d\" height=\"%d\" tilewidth=\"%d\" tileheight=\"%d\" infinite=\"0\" nextlayerid=\"%d\" nextobjectid=\"%d\">\n".printf(
+                width, height, tile_width, tile_height, max_layer_id + 2, objects.size + 1));
+
+            try {
+                var tileset_re = new Regex("<tileset[^>]*/>|<tileset[^>]*[^/]>.*?</tileset>", RegexCompileFlags.DOTALL);
+                MatchInfo match;
+                tileset_re.match(source_text, 0, out match);
+                while (match.matches()) {
+                    sb.append(" ").append((!) match.fetch(0)).append("\n");
+                    match.next();
+                }
+            } catch (RegexError e) {
+                assert_not_reached();
+            }
+
+            layer = tmx.ly_head;
+            while (layer != null) {
+                unowned var l = (!) layer;
+                if (l.type == Tmx.LayerType.LAYER) {
+                    sb.append(" <layer id=\"%d\" name=\"%s\" width=\"%d\" height=\"%d\"%s%s>\n".printf(
+                        l.id, Markup.escape_text(l.name ?? ""), width, height,
+                        l.visible ? "" : " visible=\"0\"",
+                        l.opacity < 1.0 ? " opacity=\"%g\"".printf(l.opacity) : ""));
+                    sb.append("  <data encoding=\"csv\">\n");
+                    for (int y = 0; y < height; y++) {
+                        for (int x = 0; x < width; x++) {
+                            sb.append_printf("%u", l.content_gids[y * width + x]);
+                            if (x < width - 1 || y < height - 1) {
+                                sb.append_c(',');
+                            }
+                        }
+                        sb.append_c('\n');
+                    }
+                    sb.append("  </data>\n </layer>\n");
+                } else if (l.type != Tmx.LayerType.OBJGR) {
+                    Debug.warn("Map editor: layer `%s` is not kept".printf(l.name ?? "?"));
+                }
+                layer = l.next;
+            }
+
+            sb.append(" <objectgroup id=\"%d\" name=\"Objects\">\n".printf(max_layer_id + 1));
+            foreach (var o in objects) {
+                bool point = o.rect.w <= 0 || o.rect.h <= 0;
+                sb.append("  <object id=\"%d\" name=\"%s\" x=\"%g\" y=\"%g\"".printf(
+                    next_object_id++, Markup.escape_text(o.name), o.rect.x, o.rect.y));
+                if (!point) {
+                    sb.append(" width=\"%g\" height=\"%g\"".printf(o.rect.w, o.rect.h));
+                }
+                sb.append(">\n   <properties>\n");
+                append_property(sb, "type", o.kind.to_string());
+                append_property(sb, "script", o.script);
+                append_property(sb, "sprite", o.sprite);
+                append_property(sb, "facing", o.facing);
+                append_property(sb, "display_name", o.display_name);
+                if (o.once) {
+                    sb.append("    <property name=\"once\" type=\"bool\" value=\"true\"/>\n");
+                }
+                sb.append("   </properties>\n");
+                if (point) {
+                    sb.append("   <point/>\n");
+                }
+                sb.append("  </object>\n");
+            }
+            sb.append(" </objectgroup>\n</map>\n");
+            return sb.str;
+        }
+
+        private static void append_property(StringBuilder sb, string key, string? value) {
+            if (value == null || ((!) value).length == 0) {
+                return;
+            }
+            sb.append("    <property name=\"%s\" value=\"%s\"/>\n".printf(key, Markup.escape_text((!) value)));
+        }
+
+        // A new empty map using the built-in tileset.
+        public static string new_tmx(int w, int h, uint fill_gid) {
+            var sb = new StringBuilder();
+            sb.append("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n");
+            sb.append("<map version=\"1.10\" orientation=\"orthogonal\" renderorder=\"right-down\" width=\"%d\" height=\"%d\" tilewidth=\"32\" tileheight=\"32\" infinite=\"0\" nextlayerid=\"5\" nextobjectid=\"2\">\n".printf(w, h));
+            sb.append(" <tileset firstgid=\"1\" source=\"tiles/magecity.tsx\"/>\n");
+            string[] names = { BACKGROUND_LAYER, COLLISION_LAYER, UPPER_LAYER };
+            for (int i = 0; i < names.length; i++) {
+                sb.append(" <layer id=\"%d\" name=\"%s\" width=\"%d\" height=\"%d\">\n  <data encoding=\"csv\">\n".printf(i + 1, names[i], w, h));
+                uint gid = i == 0 ? fill_gid : 0;
+                for (int y = 0; y < h; y++) {
+                    for (int x = 0; x < w; x++) {
+                        sb.append_printf("%u", gid);
+                        if (x < w - 1 || y < h - 1) sb.append_c(',');
+                    }
+                    sb.append_c('\n');
+                }
+                sb.append("  </data>\n </layer>\n");
+            }
+            sb.append(" <objectgroup id=\"4\" name=\"Objects\">\n");
+            sb.append("  <object id=\"1\" name=\"default\" x=\"%d\" y=\"%d\">\n".printf(w * 16, h * 16));
+            sb.append("   <properties>\n    <property name=\"type\" value=\"spawn\"/>\n   </properties>\n   <point/>\n  </object>\n");
+            sb.append(" </objectgroup>\n</map>\n");
+            return sb.str;
         }
 
         public void render_debug(Renderer renderer, Camera camera) {
@@ -526,6 +690,15 @@ namespace Carol.Maps {
         TRIGGER,
         INTERACTIVE,
         SPAWN;
+
+        public string to_string() {
+            switch (this) {
+                case NPC: return "npc";
+                case TRIGGER: return "trigger";
+                case INTERACTIVE: return "interactive";
+                default: return "spawn";
+            }
+        }
 
         public static ObjectKind? from_string(string s) {
             switch (s.down()) {

@@ -48,6 +48,9 @@ namespace Carol.Utils.Input {
     private bool touch_visible = false;
     #endif
 
+    // The map editor uses touches as a pointer instead
+    public bool touch_overlay = true;
+
     private float win_w = 640;
     private float win_h = 480;
 
@@ -141,6 +144,11 @@ namespace Carol.Utils.Input {
         var p = Vector2(e.tfinger.x * win_w, e.tfinger.y * win_h);
         uint64 id = e.tfinger.finger_id;
         var map = (!) fingers;
+        if (!touch_overlay) {
+            map.clear();
+            dpad_vector = Vector2(0, 0);
+            return;
+        }
         touch_visible = true;
 
         if (e.type == EventType.FINGER_DOWN) {
@@ -370,7 +378,7 @@ namespace Carol.Utils.Input {
 
     // Drawn in window pixels, over the letterbox bars when there is room.
     public void render_touch(Render.Renderer r) {
-        if (!touch_visible) {
+        if (!touch_visible || !touch_overlay) {
             return;
         }
 

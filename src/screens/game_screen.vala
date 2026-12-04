@@ -17,6 +17,7 @@ namespace Carol.Screens {
         private const int PAUSE_LOAD = 2;
         private const int PAUSE_MENU = 3;
         private const int PAUSE_RELOAD = 4;
+        private const int PAUSE_EDIT = 5;
 
         private CarolGame game;
         private Renderer renderer;
@@ -26,20 +27,21 @@ namespace Carol.Screens {
         private InventoryView inventory_view = new InventoryView();
         private MenuList? pause = null;
 
-        // Test script to run: a file path, from CAROL_TEST or the debug menu
+        // Map of a new game, start_map() by default
+        private string? first_map = null;
+        // Test script to run (CAROL_TEST)
         private string? test_path = null;
-        private bool test_from_menu = false;
 
         private string? notice = null;
         private Color notice_color = Color(255, 255, 255);
 
-        public GameScreen(CarolGame game, bool from_save, string? test_path = null) {
+        public GameScreen(CarolGame game, bool from_save, string? first_map = null) {
             this.game = game;
             this.renderer = game.renderer;
             this.from_save = from_save;
+            this.first_map = first_map;
             #if DEBUG
-            this.test_from_menu = test_path != null;
-            this.test_path = test_path ?? Environment.get_variable("CAROL_TEST");
+            this.test_path = Environment.get_variable("CAROL_TEST");
             #endif
         }
 
@@ -56,7 +58,7 @@ namespace Carol.Screens {
                 if (from_save) {
                     SaveGame.load(w);
                 } else {
-                    w.load_map(START_MAP);
+                    w.load_map(first_map ?? start_map());
                 }
 
                 #if DEBUG
@@ -76,9 +78,7 @@ namespace Carol.Screens {
             var task = w.scripts.run_file((!) test_path, "test");
             if (task == null) {
                 Debug.error("Cannot start test " + (!) test_path);
-                if (!test_from_menu) {
-                    game.quit();
-                }
+                game.quit();
                 return;
             }
             ((!) task).blocking = false;
@@ -88,7 +88,7 @@ namespace Carol.Screens {
         public override void update(float dt) {
             if (world == null) {
                 #if DEBUG
-                if (test_path != null && !test_from_menu) {
+                if (test_path != null) {
                     game.quit();
                 }
                 #endif
@@ -97,14 +97,8 @@ namespace Carol.Screens {
             var w = (!) world;
 
             if (w.quit_requested) {
-                if (!test_from_menu) {
-                    game.quit();
-                    return;
-                }
-                // A test started from the menu leaves the game open with its result
-                w.quit_requested = false;
-                string result = w.scripts.last_print ?? "Test finished";
-                show_notice(result, result.has_prefix("TEST PASSED") ? Color(120, 255, 120) : Color(255, 200, 120));
+                game.quit();
+                return;
             }
 
             #if DEBUG
@@ -196,6 +190,7 @@ namespace Carol.Screens {
             string[] items = { "Resume", "Save game", "Load game", "Main menu" };
             #if DEBUG
             items += "Reload scripts";
+            items += "Edit this map";
             #endif
             var menu = new MenuList(items);
             menu.scale = 2.5f;
@@ -235,6 +230,12 @@ namespace Carol.Screens {
 
                 case PAUSE_MENU:
                     game.set_screen(new MainMenuScreen(game));
+                    break;
+
+                case PAUSE_EDIT:
+                    if (w.map != null) {
+                        game.set_screen(new MapEditorScreen(game, ((!) w.map).name));
+                    }
                     break;
 
                 case PAUSE_RELOAD:

@@ -313,7 +313,6 @@ namespace Carol.Scripting {
                 }
             }
             Debug.info("[lua] " + sb.str);
-            ((!) ScriptRunner.active).last_print = sb.str;
             return 0;
         }
 

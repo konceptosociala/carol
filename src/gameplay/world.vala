@@ -9,6 +9,17 @@ using Carol.Ui;
 
 namespace Carol.Gameplay {
     public const string START_MAP = "yellow_town_01";
+    public const string START_MAP_FILE = "start_map.txt";
+
+    // The map a new game starts on: start_map.txt (editable from the map
+    // editor), else START_MAP.
+    public string start_map() {
+        string? text = Vfs.read_text(START_MAP_FILE);
+        if (text != null && ((!) text).strip().length > 0) {
+            return ((!) text).strip();
+        }
+        return START_MAP;
+    }
 
     public class World : Object {
         public Renderer renderer { get; private set; }
