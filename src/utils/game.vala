@@ -82,7 +82,7 @@ namespace Carol.Utils {
                         running = false;
 
                     int win_w, win_h;
-                    SDL.Render.get_current_render_output_size(renderer.sdl, out win_w, out win_h);
+                    SDL.Render.get_render_output_size(renderer.sdl, out win_w, out win_h);
                     Input.process(e, win_w, win_h);
 
                     SDL.Render.convert_event_to_render_coordinates(renderer.sdl, ref e);

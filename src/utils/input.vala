@@ -375,10 +375,10 @@ namespace Carol.Utils.Input {
         }
 
         int w, h;
-        SDL.Render.get_current_render_output_size(r.sdl, out w, out h);
+        SDL.Render.set_render_logical_presentation(r.sdl, 0, 0, SDL.Render.RendererLogicalPresentation.DISABLED);
+        SDL.Render.get_render_output_size(r.sdl, out w, out h);
         win_w = w;
         win_h = h;
-        SDL.Render.set_render_logical_presentation(r.sdl, 0, 0, SDL.Render.RendererLogicalPresentation.DISABLED);
 
         var l = layout();
         var base_color = Color(255, 255, 255, 50);

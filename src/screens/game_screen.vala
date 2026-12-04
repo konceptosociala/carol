@@ -17,7 +17,6 @@ namespace Carol.Screens {
         private const int PAUSE_LOAD = 2;
         private const int PAUSE_MENU = 3;
         private const int PAUSE_RELOAD = 4;
-        private const float NOTICE_TIME = 8.0f;
 
         private CarolGame game;
         private Renderer renderer;
@@ -33,7 +32,6 @@ namespace Carol.Screens {
 
         private string? notice = null;
         private Color notice_color = Color(255, 255, 255);
-        private float notice_timer = 0;
 
         public GameScreen(CarolGame game, bool from_save, string? test_path = null) {
             this.game = game;
@@ -48,7 +46,6 @@ namespace Carol.Screens {
         private void show_notice(string text, Color color) {
             notice = text;
             notice_color = color;
-            notice_timer = NOTICE_TIME;
         }
 
         public override void init() {
@@ -116,9 +113,6 @@ namespace Carol.Screens {
                 w.scripts.last_error = null;
             }
             #endif
-            if (notice_timer > 0) {
-                notice_timer -= dt;
-            }
 
             if (pause != null || inventory_view.is_open) {
                 #if DEBUG
@@ -142,6 +136,12 @@ namespace Carol.Screens {
             }
             var w = (!) world;
             Action action = action_of(e);
+
+            // Errors and test results stay until a button is pressed
+            if (notice != null && action != Action.NONE) {
+                notice = null;
+                return;
+            }
 
             #if DEBUG
             if (handle_debug(w, e, action)) {
@@ -251,7 +251,7 @@ namespace Carol.Screens {
         }
 
         private void render_notice() {
-            if (notice == null || notice_timer <= 0) {
+            if (notice == null) {
                 return;
             }
             const float SCALE = 1.5f;
@@ -259,10 +259,12 @@ namespace Carol.Screens {
             if (lines.length > 8) {
                 lines = lines[0:8];
             }
+            lines += "";
+            lines += "[press any button]";
             float line_h = GLYPH * SCALE + 4;
             float h = lines.length * line_h + 16;
             var r = Rect(12, VIEW_HEIGHT - h - 12, VIEW_WIDTH - 24, h);
-            uint8 alpha = (uint8) (float.min(notice_timer / 0.5f, 1) * 230);
+            uint8 alpha = 235;
             renderer.fill_rect(r, Color(16, 16, 32, alpha));
             renderer.draw_rect(r, notice_color.with_alpha(alpha));
             for (int i = 0; i < lines.length; i++) {
